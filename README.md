@@ -196,7 +196,21 @@ Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 
    Don't use `target_sources` for it: the extension randomises the target name, and XC8's rules wouldn't apply.
 
 The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is recompiled.
-This recipe was tested with `.S` output (2026-11-25); `.c` works the same way, as an ordinary C source.
+A design error fails the build with openclb's message.
+
+**Tested** (2026-11-28, openclb 0.1.5 exe, the MPLAB extensions' CMake 4.5 and Ninja 1.13, XC8 v4.00) with this exact
+`user.cmake` (plus `--symbol clb_button`) on a PIC18F56Q35 project laid out as the extension generates it, with
+`clb/bitstream.c` in its C source list, built from the `pic18f56q35-button-load` example:
+- first build: openclb runs, everything compiles and links;
+- nothing changed: no work at all;
+- `button.v` touched but not changed: openclb reruns and reports "(unchanged)", nothing is recompiled or relinked;
+- `button.v` edited: only `bitstream.c` is recompiled, then relinked, and the hex changes; reverting gives the first
+  hex again;
+- `bitstream.c` and the header deleted: the build regenerates them, identical to the committed ones;
+- a Verilog error: the build stops with Yosys's message and line number, and the hex is left alone.
+
+The hex was byte-identical to the MPLAB X build of the same example. The recipe was first tested on 2026-11-25 with
+`.S` output (openclb 0.1.0).
 
 Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
 nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.
