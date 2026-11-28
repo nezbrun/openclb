@@ -3,7 +3,9 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.8 (2026-11-28)
+
+No change to openclb itself (the same code as 0.1.5 to 0.1.7); documentation only.
 
 ### Documentation
 - README says plainly, at the top and in "Start here", that designs are written in Verilog: no schematic capture or
