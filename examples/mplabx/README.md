@@ -5,6 +5,11 @@ onboard LED0 **through the CLB**: the CLB design (`clb/button.v`) copies the but
 sets the CLB up and then idles. Both are active low, so the LED is lit while the button is held. All use the C
 bitstream (`clb/bitstream.c`, from `openclb build --format c`), not a `.S` file.
 
+**To make such a project yourself**, from an empty MPLAB X project, follow one of the step-by-step guides:
+- [NEW-PROJECT-AUTOLOAD.md](NEW-PROJECT-AUTOLOAD.md): the chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
+- [NEW-PROJECT-LOAD.md](NEW-PROJECT-LOAD.md): the firmware loads it with the openclb driver (all three chips, and the
+  only way on the PIC16F13145).
+
 - **PIC18F56Q35:** the bitstream is a plain `const uint16_t start_clb_button[]` array: `__section()` for explicit
   load, `__at(0xFB00)` for autoload.
 - **PIC16:** it's a function whose body holds the words. It is not executable code and is never called: it only lets

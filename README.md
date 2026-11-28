@@ -454,7 +454,9 @@ enables the CLB:
   through the CLB, with a C bitstream. PIC18F56Q35 and PIC16F13276: one autoload and one explicit-load project each;
   PIC16F13145: explicit load only, since it has no start-up loading. They build with MPLAB X's tools as they are, in
   the production and debug images, and all five pass on the boards (2026-11-27). A debug session in the IDE wasn't
-  tried. `make_projects.py` regenerates them.
+  tried. `make_projects.py` regenerates them. To make such a project yourself from an empty MPLAB X project, follow
+  [NEW-PROJECT-AUTOLOAD.md](examples/mplabx/NEW-PROJECT-AUTOLOAD.md) (loaded at reset) or
+  [NEW-PROJECT-LOAD.md](examples/mplabx/NEW-PROJECT-LOAD.md) (loaded by the firmware).
 - **`examples\c-bitstreams\`**: five designs (Q35, PIC16F13145, PIC16F13276, including an `--autoload` build), each
   with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
 
