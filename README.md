@@ -7,7 +7,7 @@ PIC16F132xx microcontrollers.
 
 1. [What is openclb?](#1-what-is-openclb)
 2. [Install openclb](#2-install-openclb)
-3. [Use openclb in your MPLAB X or VS Code project](#3-use-openclb-in-your-mplab-x-or-vs-code-project)
+3. [Using openclb in your MPLAB X or VS Code project](#3-using-openclb-in-your-mplab-x-or-vs-code-project)
 4. [Command reference](#4-command-reference)
 5. [Build openclb from source](#5-build-openclb-from-source)
 6. [Regression commands (developers)](#6-regression-commands-developers)
@@ -99,7 +99,7 @@ anyway) or antivirus may warn the first time.
 **Check the install:** `openclb selftest` builds one design per family and checks each in simulation (3/3 PASS).
 `openclb --version` prints the version.
 
-## 3. Use openclb in your MPLAB X or VS Code project
+## 3. Using openclb in your MPLAB X or VS Code project
 
 Nothing in this section needs the internet: openclb builds offline, and the MPLAB tools build the firmware as usual.
 
