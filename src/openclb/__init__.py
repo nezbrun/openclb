@@ -9,4 +9,4 @@ Modules:
   openclb.clb2v  CLB Synthesizer design files (.clb) -> Verilog
   openclb.cli    the `openclb` command
 """
-__version__ = "0.1.8"
+__version__ = "0.1.9"

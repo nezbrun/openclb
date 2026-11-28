@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openclb"
-version = "0.1.8"
+version = "0.1.9"
 description = "Offline Verilog-to-bitstream flow for the Configurable Logic Block (CLB) of PIC18F56Q35 and PIC16F131xx/132xx microcontrollers"
 readme = "README.md"
 license = { text = "MIT" }
