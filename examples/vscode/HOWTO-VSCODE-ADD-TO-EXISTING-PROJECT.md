@@ -21,10 +21,19 @@ Nothing here needs the internet. The commands assume the Verilog is in a `clb` f
    ```
 
    **Already have a design from MCC's CLB module?** The MCC project holds its `.clb` design file, made with Microchip's
-   online CLB Synthesizer. You can build that instead of writing Verilog: `openclb build path\to\design.clb -o clb`
-   (the device comes from the file; see [README 3.7](../../README.md#37-importing-a-clb-synthesizer-clb-file)). In
-   `user.cmake` (step 3), set `CLB_SOURCES` to that file instead of the `file(GLOB ...)` line. To change such a design
-   later, edit it in Microchip's tool and rebuild.
+   online CLB Synthesizer. You can build that instead of writing Verilog:
+   ```
+   openclb build path\to\design.clb -o clb --format S
+   ```
+   The device comes from the file (see [README 3.7](../../README.md#37-importing-a-clb-synthesizer-clb-file)).
+   Use `--format S` for MCC projects: MCC's `clb1.c` declares the label itself (`extern uint16_t start_clb_config;` on the
+   PIC16, `uint32_t` on the PIC18-Q35), which matches `bitstream.S`. On the PIC16 the default `bitstream.c` makes XC8 stop
+   with error 1098 ("conflicting declarations"); on the PIC18-Q35 it happens to build, but `--format S` is what was
+   tested there too. In `user.cmake` (step 3), set `CLB_SOURCES` to the `.clb` instead of the `file(GLOB ...)` line,
+   add `--format S` to the command and use `bitstream.S` as the OUTPUT. An MCC project often lists its files by pattern (e.g. `mcc_generated_files/clb/**/*`)
+   rather than including everything: add `clb/**/*` and leave MCC's `clbBitstream.S` out. To change such a design
+   later, edit it in Microchip's tool and rebuild. Tested on Microchip's PIC16F13145 dice and PIC18F56Q35 out-of-box
+   examples ([REFERENCE.md](../../REFERENCE.md#clb-import-in-an-mcc-project)).
 2. **Make sure the project includes them.** A project made by the MPLAB extension usually includes every file in its
    folder: `.vscode/<project>.mplab.json` has `"include": "**/*"` in its `fileSets`. Then `clb/bitstream.c` and the
    driver's `.c` are built without further steps. If your project lists its files one by one instead, add

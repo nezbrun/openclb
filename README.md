@@ -379,14 +379,21 @@ openclb build design.clb -o clb
 - **Clock divider:** taken from the `.clb` when it is stored there. MCC often sets it instead; then give `--clkdiv` on
   the PIC16 (on the PIC18-Q35 the divider is set in firmware anyway).
 - **Limits:** one `.clb` per build, not mixed with `.v` files. The converted Verilog is not written out.
-- **In an MCC project:** use openclb's output in place of MCC's `clbBitstream.S`, and load it with the openclb driver
-  (3.4), not MCC's `clb1.c`.
+- **In an MCC project:** build with `--format S` and use `bitstream.S` in place of MCC's `clbBitstream.S`. MCC's
+  `clb1.c` declares the bitstream label itself: on the PIC16 that clashes with `bitstream.c` (XC8 error 1098); on the
+  PIC18-Q35 `bitstream.c` happens to build, but `--format S` is the tested choice for both. Load it with the openclb
+  driver (3.4), not MCC's `clb1.c`. The add-to-existing guides show the pre-build step and `user.cmake` for a
+  `.clb`.
 
 **How well it works:** each probe design's `.clb` builds to the same behaviour as Microchip's own bitstream for it, in
 simulation (36/36, 55/55 and 68/68 designs for the three chip families). Microchip's MCC example projects: PIC18-Q35
 14/14, PIC16F13145 18/19, PIC16F13276 19/21; the three failures are faults in Microchip's files (a project holding a
 second design its bitstream wasn't built from, and an LFSR bitstream built from another sub-module than the saved
 `.clb` uses). openclb's builds of those example designs pass on the boards: 28/28, 38/38 and 42/42 bitstreams.
+In Microchip's PIC16F13145 dice and PIC18F56Q35 out-of-box examples (MCC projects), the `.clb` builds in MPLAB X's
+pre-build step and in VS Code's `user.cmake`, and Microchip's own bitstream behaves the same as openclb's build of the
+`.clb` in simulation
+([REFERENCE.md](REFERENCE.md#clb-import-in-an-mcc-project)).
 
 ## 4. Command reference
 

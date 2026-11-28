@@ -22,16 +22,25 @@ internet. The commands below assume the Verilog is in a `clb` folder next to the
    MPLAB X will not open a project that refers to a missing file.
 
    **Already have a design from MCC's CLB module?** The MCC project holds its `.clb` design file, made with Microchip's
-   online CLB Synthesizer. You can build that instead of writing Verilog: `openclb build path\to\design.clb -o clb`
-   (the device comes from the file; see [README 3.7](../../README.md#37-importing-a-clb-synthesizer-clb-file)). Use the
-   same `.clb` path in the pre-build step (step 4). To change such a design later, edit it in Microchip's tool and
-   rebuild.
+   online CLB Synthesizer. You can build that instead of writing Verilog:
+   ```
+   openclb build path\to\design.clb -o clb --format S
+   ```
+   The device comes from the file (see [README 3.7](../../README.md#37-importing-a-clb-synthesizer-clb-file)).
+   Use `--format S` for MCC projects: MCC's `clb1.c` declares the label itself (`extern uint16_t start_clb_config;` on the
+   PIC16, `uint32_t` on the PIC18-Q35), which matches `bitstream.S`. On the PIC16 the default `bitstream.c` makes XC8 stop
+   with error 1098 ("conflicting declarations"); on the PIC18-Q35 it happens to build, but `--format S` is what was
+   tested there too. Use the same line in the
+   pre-build step (step 4), and put `clb\bitstream.S` in Source Files where MCC's `clbBitstream.S` was. To change such
+   a design later, edit it in Microchip's tool and rebuild. Tested on Microchip's PIC16F13145 dice and PIC18F56Q35
+   out-of-box examples ([REFERENCE.md](../../REFERENCE.md#clb-import-in-an-mcc-project)).
 2. **Add them to the project:** `clb\bitstream.c` and the driver (`clb16.c` or `clb_loader.c`) to Source Files; the
    headers to Header Files if you like; and your Verilog (`clb\design.v`) to Important Files, so you can edit it in the
    IDE. Edit only the Verilog: `bitstream.c` and `clb_output_mappings.h` are generated from it and rewritten by the
    next build (step 4) or `openclb build`. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the driver header.
-3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c`
-   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see [README 3.4](../../README.md#34-firmware).
+3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project and build with
+   `--format S` (see above; required on the PIC16). MCC's `clb1.c` may then stay for the build, but load the CLB with the openclb driver, not
+   `CLB1_Initialize()`: see [README 3.4](../../README.md#34-firmware).
 4. **Rebuild the bitstream on every build** (recommended; the example projects do). Project Properties → Building → tick *Execute this line before
    build*. The command runs in the `.X` folder:
    ```

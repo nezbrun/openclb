@@ -8,7 +8,8 @@ why the output looks the way it does, and records what was tested and how.
 1. [What `bitstream.c` contains](#what-bitstreamc-contains)
 2. [Loading at start-up](#loading-at-start-up): why the zero words, board tests
 3. [Why MCC's loader doesn't load](#why-mccs-loader-doesnt-load)
-4. [Test records](#test-records): the MPLAB X pre-build step, the VS Code CMake recipe, `clb_ble` on the boards
+4. [Test records](#test-records): the MPLAB X pre-build step, the VS Code CMake recipe, `.clb` import in an MCC
+   project, `clb_ble` on the boards
 
 ## What `bitstream.c` contains
 
@@ -158,6 +159,38 @@ with `.S` output (openclb 0.1.0) on Microchip's dice example.
 
 The hex was byte-identical to the MPLAB X build of the same example. The recipe was first tested on 2026-11-25 with
 `.S` output (openclb 0.1.0).
+
+### `.clb` import in an MCC project
+
+2026-11-28, openclb 0.1.9 (editable install), on copies of Microchip's PIC16F13145 dice example
+(`pic16f13145-clb-dice-mplab-mcc-2.0.0`, an MCC project with `131xx_dice_logic.clb`, MCC's `clbBitstream.S` and
+`clb1.c`), XC8 v4.00, PIC16F1xxxx_DFP 1.29.444:
+- **MPLAB X** (v6.35's generated makefiles): `clb/bitstream.S` in place of `clbBitstream.S`, pre-build step
+  `openclb build 131xx_dice_logic.clb -o clb --format S`. First build with no generated files: openclb writes them, the
+  project builds. Nothing changed: "(unchanged)", nothing recompiled. `.clb` touched: openclb reruns, "(unchanged)",
+  nothing recompiled.
+- **Without `--format S`** (`clb/bitstream.c`): XC8 stops with `error: (1098) conflicting declarations for variable
+  "_start_clb_config" (mcc_generated_files/clb/src/clb1.c:38)`, because MCC's `clb1.c` declares
+  `extern uint16_t start_clb_config;`. Hence `--format S` for MCC projects.
+- **VS Code** (the extensions' CMake 4.5 / Ninja 1.13, their generated files recreated): the project's own file set
+  (`mcc_generated_files/clb/**/*` and `*.c`) edited to add `clb/**/*` and leave out `clbBitstream.S`; `user.cmake` with
+  `CLB_SOURCES` set to the `.clb`, `--format S`, OUTPUT `bitstream.S`. First build, nothing changed, `.clb` touched:
+  as for MPLAB X. The hex is byte-identical to the MPLAB X build.
+- **Behaviour:** Microchip's own `clbBitstream.S` against openclb's netlist from the `.clb`: SAME BEHAVIOUR over
+  20 000 simulated cycles (19 of the 102 words equal: a different placement). openclb's `bitstream.S` against the
+  same netlist: SAME BEHAVIOUR, all 102 words equal. (The comparison tool needed a UTF-8 copy of Microchip's `.S`,
+  whose © is in Latin-1.)
+
+The same on the **PIC18-Q35**, with Microchip's PIC18F56Q35 out-of-box example
+(`pic18f56q35-cnano-out-of-box-code-mplab-mcc-1.0.0`, `pic18F_Q35_OoB.clb`, PIC18F-Q_DFP 1.31.492):
+- **MPLAB X with `--format S`** and **VS Code with `user.cmake`**: first build, nothing changed and `.clb` touched
+  behave as above; the two hex files are byte-identical.
+- **Without `--format S`** the build also succeeds here. MCC's Q35 `clb1.c` declares `extern uint32_t start_clb_config;`,
+  and XC8 accepts that against openclb's `const uint16_t start_clb_config[418]` on the PIC18. MCC's code uses only the
+  start address (it takes the length from its own `BITSTREAM_SIZE`), and the array is at an even address (0xFCB6,
+  836 bytes), so MCC's loader would get the right address. `--format S` remains the advice for MCC projects, as tested.
+- **Behaviour:** `clb-re/tools/clb_examples.py` on the unpacked example: openclb's bitstream from the `.clb` (23 BLEs)
+  behaves like Microchip's (41 BLEs): PASS.
 
 ### `clb_ble` on the boards
 

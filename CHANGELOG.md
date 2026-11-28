@@ -6,6 +6,10 @@ All notable changes to openclb. Install files for each version are attached to i
 ## Unreleased
 
 ### Documentation
+- Tested building an MCC project's `.clb` in MPLAB X's pre-build step and VS Code's `user.cmake` (Microchip's
+  PIC16F13145 dice and PIC18F56Q35 out-of-box examples). Use `--format S` for MCC projects: on the PIC16, MCC's `clb1.c`
+  (`extern uint16_t start_clb_config;`) is XC8 error 1098 against `bitstream.c`; on the PIC18-Q35 `bitstream.c` happens
+  to build. The guides and README 3.7 say so; the tests are in REFERENCE.md.
 - `.clb` import mentioned where people look first: the README tagline, the package description, and the
   add-to-existing guides (an MCC project's `.clb` can be built directly, also in the pre-build step / user.cmake).
 - README 3.7, "Importing a CLB Synthesizer `.clb` file": `.clb` files come only from Microchip's online tool (in a
