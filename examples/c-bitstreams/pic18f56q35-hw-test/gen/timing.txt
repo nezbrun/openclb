@@ -1,0 +1,2 @@
+timing estimate: max CLB clock 11 MHz (vendor-calibrated, conservative), 31 MHz (measured typical silicon, room temp.; not a guaranteed figure)
+  worst path (5 LUT levels, 89 ns vendor / 33 ns measured): DFF($auto$ff.cc:337:slice$76) -> LUT -> LUT -> LUT -> LUT -> LUT -> DFF($auto$ff.cc:337:slice$89)

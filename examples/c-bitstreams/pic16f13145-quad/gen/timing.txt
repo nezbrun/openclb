@@ -1,0 +1,4 @@
+timing estimate (vendor-calibrated, conservative): max CLB clock 1V8 6.9 MHz, 3V3 17 MHz, 5V0 27 MHz
+  measured typical silicon (room temp., worst LUT delay seen; not a guaranteed figure): 3V3 32 MHz, 2V5 30 MHz, 1V8 16 MHz
+  worst path (2 LUT levels, 58 ns at 3V3): DFF(a1) -> LUT -> LUT -> DFF(er)
+  CLB clock 32 MHz / 2 = 16 MHz: within the conservative 3V3 estimate (17.2 MHz)

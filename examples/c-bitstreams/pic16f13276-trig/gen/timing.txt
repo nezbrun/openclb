@@ -1,0 +1,2 @@
+timing estimate (vendor-calibrated, conservative): max CLB clock 1V8 60 MHz, 3V3 75 MHz, 5V0 75 MHz
+  no register-to-register paths (combinational design)
