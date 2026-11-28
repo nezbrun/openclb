@@ -356,8 +356,9 @@ def main(argv=None):
                         '(by default only bitstream.S/.c and clb_output_mappings.h are written, and earlier openclb '
                         'record files in the output folder are removed)')
     b.add_argument('--format', choices=['S', 'c'], default='S',
-                   help='S: bitstream.S (default); c: bitstream.c, the words as XC8 inline asm in a never-called function '
-                        '(no .S file needed; clb_output_mappings.h then declares start_<sym>/end_<sym>)')
+                   help='S: bitstream.S (default); c: bitstream.c, so no .S file is needed: a word-aligned const '
+                        'array on the PIC18-Q35, XC8 inline asm in a never-called function on the PIC16 '
+                        '(clb_output_mappings.h then declares start_<sym>/end_<sym>)')
     b.add_argument('--autoload', type=lambda s: int(s, 0), metavar='ADDR',
                    help='PIC18-Q35 / PIC16F132xx: put the bitstream at ADDR (a multiple of 0x100; bytes on the PIC18, words '
                         'on the PIC16) for the automatic CLB configuration at start-up (CLBSU = ON, CLBSA = ADDR >> 8), '

@@ -1,0 +1,73 @@
+# Changelog
+
+All notable changes to openclb. Install files for each version are attached to its
+[release](https://github.com/nezbrun/openclb/releases).
+
+## Unreleased
+
+### Fixed
+- `openclb build --help`: `--format c` now says the PIC18-Q35 gets a word-aligned `const` array and only the PIC16 gets
+  the never-called function. The text had not been updated in 0.1.2.
+
+## 0.1.4 (2026-11-27)
+
+### Added
+- `(* clb_ble = N *)` on a PIC16 output port fixes the BLE that drives it. `"auto"` or no attribute lets the placer
+  choose, as before. A BLE the chip doesn't allow for that output is an error that lists the allowed ones, and so are two
+  different signals on one BLE. `clb_output_mappings.h` marks a fixed output. Builds without the attribute are unchanged.
+  Tested on the PIC16F13145 and PIC16F13276 boards with all eight `PPS_OEn` enables fixed away from the placer's choice.
+
+### Release files
+- 2026-11-28: added a Windows installer, `openclb-0.1.4-win64-setup.exe` (`tools/build_installer.py`, Inno Setup). It
+  holds the same files as `openclb-0.1.4-win64.zip`, installs per user (no administrator rights) or for all users, adds
+  openclb to PATH by default, and its uninstaller takes the PATH entry out again. openclb itself is unchanged.
+
+## 0.1.3 (2026-11-27)
+
+### Changed
+- `openclb build` writes only what the firmware needs: `bitstream.S` (or `.c`) and `clb_output_mappings.h`. The
+  record files `bitstream.json`, `out.fasm`, `timing.txt`, `synth.json` and `yosys.log` need `--keep`. The timing
+  estimate is still printed.
+- A build without `--keep` removes record files that an earlier openclb build left in the output folder. It recognises
+  them by content and reports and leaves any other file with the same name.
+
+## 0.1.2 (2026-11-27)
+
+### Changed
+- PIC18-Q35 `--format c`: the words are a plain `const uint16_t` array, with no function and no inline assembly.
+  `__section()` keeps it word-aligned, which the CLB scanner needs: a plain large const array can land at an odd
+  address. `--autoload` uses `__at()`, with the eight zero words as the array's last elements.
+- PIC16 `--format c` keeps the function form. The file and the header's declaration now say clearly that it is not
+  executable code and must never be called. PIC16 output is otherwise byte-identical.
+
+## 0.1.1 (2026-11-27)
+
+### Added
+- `--format c` writes `bitstream.c` instead of `bitstream.S`, so no assembler file is needed in the project. The words
+  are the body of a never-called function `start_<sym>` (kept by XC8 with `FNROOT`), followed by an `_end_<sym>` label.
+  With it, `clb_output_mappings.h` declares `start_<sym>`/`end_<sym>` and `CLB_<SYM>_WORDS`/`_SIZE`, so firmware must
+  include the header. The default `.S` output is unchanged.
+- `--autoload ADDR` places the bitstream at a fixed address so the chip configures the CLB at start-up
+  (`CLBSU = ON`, `CLBSA = ADDR >> 8`). PIC18-Q35 and PIC16F132xx only; suggested addresses 0xFB00 (PIC18F56Q35) and
+  0x3F00 (PIC16F13276).
+
+### Fixed
+- `--autoload` writes eight zero words straight after the bitstream. The start-up loader reads past the bitstream, and
+  on the PIC16F13276 string constants or erased flash there stopped the firmware from starting. Builds without
+  `--autoload` are byte-identical.
+
+## 0.1.0 (2026-11-25)
+
+First release: the Python port of the reverse-engineered CLB flow, with output identical to the original JavaScript
+tools for the FASM, the bitstreams and the simulators.
+
+- `openclb build`: Verilog (`.v`/`.sv` files or a folder) or one CLB Synthesizer `.clb` file to `bitstream.S` and
+  `clb_output_mappings.h`, for the PIC18-Q35, PIC16F131xx and PIC16F132xx families. Yosys runs as WebAssembly
+  (`yowasp-yosys`), so nothing native needs installing. Every build checks the bitstream against the synthesized netlist
+  in a simulator and exits 1 on a design error or a failed check. Options `--device`, `--out`, `--top`, `--symbol`,
+  `--seed`, `--clkdiv` and `--fclb` (PIC16 timing warning).
+- `openclb drivers`, `openclb devices` and `openclb selftest`.
+- C drivers: `clb_loader` for the PIC18-Q35 and `clb16` for the PIC16 families.
+- Release files: wheel, offline zip with every dependency wheel, and a standalone Windows exe zip.
+- Rebuilt on 2026-11-26 with the same version number. This added the regressions as `python -m openclb.regress` and a
+  fix for the PIC16 self-check, which had rejected designs that use `CLB_TMR0_IN`/`CLB_TMR1_IN`.

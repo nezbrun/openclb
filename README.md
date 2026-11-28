@@ -46,6 +46,8 @@ To install from the source instead: `pip install .` in a clone of this repositor
 
 Then check the install: `openclb selftest`
 
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ## Use
 
 ```
@@ -366,7 +368,7 @@ python tools/build_installer.py   dist/openclb-<ver>-win64-setup.exe from that z
 ```
 The installer script is `tools/installer/openclb.iss`. Keep its `AppId`: that is how a newer installer finds the older
 install. `dist/` is not kept in git. To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`,
-rebuild `dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the four files.
+add its section to `CHANGELOG.md`, rebuild `dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the four files.
 Update the version and links in "Install" above.
 
 `tests/` holds the equivalence tests against the original JavaScript tools and the vendor samples. Those are not
