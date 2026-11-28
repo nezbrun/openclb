@@ -456,7 +456,7 @@ enables the CLB:
   the production and debug images, and all five pass on the boards (2026-11-27). A debug session in the IDE wasn't
   tried. `make_projects.py` regenerates them. To make such a project yourself from an empty MPLAB X project, follow
   [NEW-PROJECT-AUTOLOAD.md](examples/mplabx/NEW-PROJECT-AUTOLOAD.md) (loaded at reset) or
-  [NEW-PROJECT-LOAD.md](examples/mplabx/NEW-PROJECT-LOAD.md) (loaded by the firmware).
+  [NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/NEW-PROJECT-MANUAL-LOAD.md) (loaded by the firmware).
 - **`examples\c-bitstreams\`**: five designs (Q35, PIC16F13145, PIC16F13276, including an `--autoload` build), each
   with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
 
