@@ -77,6 +77,9 @@ Open `.vscode/<project>.mplab.json` and check that its `fileSets` has an entry l
 
 If it does, `clb/bitstream.c` and your `main.c` are built from now on. If your project lists its files one by one instead, add them there.
 
+**Edit only `clb/button.v`.** `clb/bitstream.c` and `clb/clb_output_mappings.h` are generated from it: don't edit them,
+because `user.cmake` (step 6) rewrites them when the Verilog changes. To change the CLB logic, change `button.v`.
+
 ## 5. Write `main.c`
 
 Create `main.c` in the project's root folder with:

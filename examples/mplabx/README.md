@@ -5,6 +5,10 @@ onboard LED0 **through the CLB**: the CLB design (`clb/button.v`) copies the but
 sets the CLB up and then idles. Both are active low, so the LED is lit while the button is held. All use the C
 bitstream (`clb/bitstream.c`, from `openclb build --format c`), not a `.S` file.
 
+**Edit only `clb/button.v`** (listed under Important Files). `clb/bitstream.c` (Source Files) and
+`clb/clb_output_mappings.h` (Header Files) are generated from it and must not be edited: the pre-build step rewrites
+them.
+
 **Each project runs openclb as a pre-build step** (Project Properties > Building > *Execute this line before build*),
 so after editing `clb/button.v` you just build again. Building the projects therefore needs openclb on PATH: install
 it with the Windows installer and restart MPLAB X. Without openclb, the build stops at the pre-build step with

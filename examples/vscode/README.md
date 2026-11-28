@@ -18,6 +18,8 @@ Each is the VS Code twin of `../mplabx/<name>.X`: the same `main.c`, `clb/` and 
 `.vscode/<name>.mplab.json` (the extension's project file: device, pack, XC8 v4.00, the board's debugger, and every file
 in the folder included) and `cmake/<name>/default/user.cmake`, which reruns openclb when `clb/button.v` changes.
 
+- **Edit only `clb/button.v`.** `clb/bitstream.c` and `clb/clb_output_mappings.h` are generated from it and must not
+  be edited: `user.cmake` rewrites them when the Verilog changes.
 - **Open** a project folder in VS Code (File > Open Folder) with the MPLAB extensions installed. The extension
   generates the rest of `cmake/<name>/default/` (not kept in git). Select the board when it asks for the tool, then
   build and program with its commands.

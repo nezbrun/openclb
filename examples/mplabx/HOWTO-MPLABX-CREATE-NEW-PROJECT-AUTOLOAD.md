@@ -69,7 +69,11 @@ You don't need `openclb drivers` for an autoload project, because the firmware n
 In the **Projects** pane:
 - right-click **Source Files → Add Existing Item…** and choose `clb\bitstream.c`;
 - right-click **Header Files → Add Existing Item…** and choose `clb\clb_output_mappings.h`;
-- optionally, add `clb\button.v` under **Important Files**, so you can edit it in the IDE.
+- right-click **Important Files → Add Existing Item…** and choose `clb\button.v`, so you can edit the design in the IDE.
+
+**Edit only `button.v`.** It is the CLB design, and MPLAB X lists it under Important Files, as in the example projects.
+`clb\bitstream.c` (Source Files) and `clb\clb_output_mappings.h` (Header Files) are generated from it: don't edit them,
+because the pre-build step (step 6) rewrites them on the next build. To change the CLB logic, change `button.v`.
 
 ## 5. Write `main.c`
 

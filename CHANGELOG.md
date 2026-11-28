@@ -6,6 +6,8 @@ All notable changes to openclb. Install files for each version are attached to i
 ## Unreleased
 
 ### Documentation
+- The guides and READMEs say to edit only the Verilog: in MPLAB X it goes under Important Files, while `bitstream.c`
+  (Source Files) and `clb_output_mappings.h` (Header Files) are generated and must not be edited.
 - README opens with its Contents, then a new section 1, "What is openclb?": what it does, Verilog only, the supported
   chips, what it is not, and where the internet is needed. The other sections move down one (install is now 2, "Using
   openclb in your MPLAB X or VS Code project" 3 with subsections 3.1-3.6, command reference 4, building from source 5, regressions 6).

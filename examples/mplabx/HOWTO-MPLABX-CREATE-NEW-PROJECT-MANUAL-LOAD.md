@@ -97,7 +97,13 @@ In the **Projects** pane:
 - right-click **Source Files → Add Existing Item…** and choose `clb\bitstream.c` and the driver's `.c` file
   (`clb_loader.c` or `clb16.c`);
 - right-click **Header Files → Add Existing Item…** and choose `clb\clb_output_mappings.h` and the driver's `.h` file;
-- optionally, add `clb\button.v` under **Important Files**, so you can edit it in the IDE.
+- right-click **Important Files → Add Existing Item…** and choose `clb\button.v`, so you can edit the design in the IDE.
+
+**Edit only `button.v`.** It is the CLB design, and MPLAB X lists it under Important Files, as in the example projects.
+`clb\bitstream.c` (Source Files) and `clb\clb_output_mappings.h` (Header Files) are generated from it: don't edit them,
+because the pre-build step (step 6) rewrites them on the next build. To change the CLB logic, change `button.v`.
+The driver files (`clb_loader.c/.h` or `clb16.c/.h`) are copied once by `openclb drivers`; you can read them, but
+there is no need to change them.
 
 ## 5. Write `main.c`
 
