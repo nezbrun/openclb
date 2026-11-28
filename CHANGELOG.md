@@ -3,7 +3,9 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.6 (2026-11-28)
+
+No change to openclb itself (the same code as 0.1.5); new documentation and example-project settings.
 
 ### Documentation
 - README section 2 starts with "Start here": the example projects and two new step-by-step guides for creating an
