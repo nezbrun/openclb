@@ -17,7 +17,7 @@ models are reverse-engineered too, so test designs on the hardware. MIT license 
 
 ## Install
 
-Download one of the three install files from the
+Download one of the install files from the
 [v0.1.4 release](https://github.com/nezbrun/openclb/releases/tag/v0.1.4) (all versions:
 [Releases](https://github.com/nezbrun/openclb/releases)):
 
@@ -25,13 +25,22 @@ Download one of the three install files from the
 |---|---|---|
 | [openclb-0.1.4-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-py3-none-any.whl) | 120 KB | Python 3.9 or later, with internet |
 | [openclb-0.1.4-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-offline.zip) | 63 MB | Python 3.9 or later, no internet |
-| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64, no Python needed |
+| [openclb-0.1.4-win64-setup.exe](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64-setup.exe) | 25 MB | Windows x64, no Python needed: installer |
+| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64, no Python needed: portable |
 
+- Windows installer: run it. It installs for you only (no administrator rights, in
+  `%LOCALAPPDATA%\Programs\openclb`) or, if you choose, for all users (Program Files), and by default adds openclb to
+  your PATH. Restart MPLAB X and open terminals afterwards so they see the new PATH. Uninstall from Windows' Installed
+  apps; that takes the PATH entry out again. A newer installer replaces an older install in place. Silent install:
+  `openclb-0.1.4-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
 - Wheel (fetches Yosys from PyPI): `pip install openclb-0.1.4-py3-none-any.whl`
 - Offline zip: unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It holds every dependency
   wheel, so nothing is downloaded. Python is still needed.
-- Windows exe: unzip it and put the `openclb-0.1.4-win64` folder on PATH (or call `openclb.exe` by its full path).
-  The exe is not signed, so SmartScreen or antivirus may warn the first time.
+- Windows portable zip: unzip it and put the `openclb-0.1.4-win64` folder on PATH (or call `openclb.exe` by its full
+  path). It holds the same files as the installer, and nothing is written outside the folder.
+
+The installer and the exe are not signed, so SmartScreen ("Windows protected your PC": choose More info, then Run
+anyway) or antivirus may warn the first time.
 
 To install from the source instead: `pip install .` in a clone of this repository.
 
@@ -353,9 +362,11 @@ nested so deeply that its object paths go past it. This affects any XC8 project,
 pip install -e .                  (needs setuptools; add --no-build-isolation without internet)
 python tools/build_dist.py        dist/openclb-<ver>-py3-none-any.whl and dist/openclb-<ver>-offline.zip
 python tools/build_exe.py         dist/openclb-<ver>-win64.zip (needs pyinstaller)
+python tools/build_installer.py   dist/openclb-<ver>-win64-setup.exe from that zip (needs Inno Setup 6)
 ```
-`dist/` is not kept in git. To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`, rebuild
-`dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the three files.
+The installer script is `tools/installer/openclb.iss`. Keep its `AppId`: that is how a newer installer finds the older
+install. `dist/` is not kept in git. To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`,
+rebuild `dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the four files.
 Update the version and links in "Install" above.
 
 `tests/` holds the equivalence tests against the original JavaScript tools and the vendor samples. Those are not
