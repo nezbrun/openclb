@@ -3,7 +3,7 @@
 A step-by-step guide to building, from an empty MPLAB X project, what the explicit-load examples do. The onboard SW0
 drives LED0 through the CLB, and the firmware loads the bitstream into the CLB at the start of `main()` with the openclb
 driver. This works on all three chips, and it is the only way on the **PIC16F131xx** (PIC16F13113 … PIC16F13145), which
-can't load the CLB at start-up. For the start-up (autoload) version, see [NEW-PROJECT-AUTOLOAD.md](NEW-PROJECT-AUTOLOAD.md).
+can't load the CLB at start-up. For the start-up (autoload) version, see [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).
 
 It is written for the **PIC18F56Q35 Curiosity Nano (EV55P36A)** and the **PIC16F13145 Curiosity Nano (EV06M52A)**.
 The changes for the **PIC16F13276 Curiosity Nano (EV18Z11A)** are at the end.

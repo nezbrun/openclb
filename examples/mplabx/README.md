@@ -6,8 +6,8 @@ sets the CLB up and then idles. Both are active low, so the LED is lit while the
 bitstream (`clb/bitstream.c`, from `openclb build --format c`), not a `.S` file.
 
 **To make such a project yourself**, from an empty MPLAB X project, follow one of the step-by-step guides:
-- [NEW-PROJECT-AUTOLOAD.md](NEW-PROJECT-AUTOLOAD.md): the chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
-- [NEW-PROJECT-MANUAL-LOAD.md](NEW-PROJECT-MANUAL-LOAD.md): the firmware loads it with the openclb driver (all three chips, and the
+- [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md): the chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
+- [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md): the firmware loads it with the openclb driver (all three chips, and the
   only way on the PIC16F13145).
 
 - **PIC18F56Q35:** the bitstream is a plain `const uint16_t start_clb_button[]` array: `__section()` for explicit
