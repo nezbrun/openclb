@@ -6,6 +6,9 @@ To start from an empty project instead, follow
 reset) or [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md) (the
 firmware loads it).
 
+It works the same for a bare-metal project and for one made with MCC; for MCC, see the note on MCC's CLB module in
+the steps.
+
 Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 v4.00) on PIC18F56Q35 projects.
 Nothing here needs the internet. The commands assume the Verilog is in a `clb` folder in the project root.
 
@@ -21,7 +24,7 @@ Nothing here needs the internet. The commands assume the Verilog is in a `clb` f
    driver's `.c` are built without further steps. If your project lists its files one by one instead, add
    `clb/bitstream.c` and the driver's `.c` there. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the
    driver header. If the project was made with MCC's CLB module, remove MCC's `clbBitstream.S` from it and load the
-   CLB with the openclb driver (see [README 2.6](../../README.md#26-firmware)).
+   CLB with the openclb driver (see [README 2.4](../../README.md#24-firmware)).
 3. **Rebuild the bitstream when the Verilog changes** (recommended). Create `user.cmake` next to the generated
    `cmake/<project>/<configuration>/CMakeLists.txt` (the folder appears once the extension has configured the
    project). The extension includes this file and never overwrites it:

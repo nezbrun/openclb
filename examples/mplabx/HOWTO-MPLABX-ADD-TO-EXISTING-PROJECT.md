@@ -5,6 +5,9 @@ instead, follow [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-MPLABX-CREAT
 loads the CLB at reset) or [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md)
 (the firmware loads it).
 
+It works the same for a bare-metal project and for one made with MCC; for MCC, see the note on MCC's CLB module in
+the steps.
+
 Tested with MPLAB X v6.35's build tools (`prjMakefilesGenerator` + `make`) and XC8 v4.00: the five button → CLB → LED
 projects in this folder, and a pre-build step on Microchip's PIC16F13145 dice example. Nothing here needs the
 internet. The commands below assume the Verilog is in a `clb` folder next to the `.X` folder; adjust the paths to suit.
@@ -20,7 +23,7 @@ internet. The commands below assume the Verilog is in a `clb` folder next to the
 2. **Add them to the project:** `clb\bitstream.c` and the driver (`clb16.c` or `clb_loader.c`) to Source Files; the
    headers to Header Files if you like. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the driver header.
 3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c`
-   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see [README 2.6](../../README.md#26-firmware).
+   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see [README 2.4](../../README.md#24-firmware).
 4. **Rebuild the bitstream on every build** (recommended; the example projects do). Project Properties → Building → tick *Execute this line before
    build*. The command runs in the `.X` folder:
    ```
@@ -33,8 +36,8 @@ internet. The commands below assume the Verilog is in a `clb` folder next to the
    `.X` folder sits inside the project). Restart MPLAB X after changing PATH.
    If the design has an error, the step fails and stops the build, with openclb's message in the build output.
 
-For the firmware side (including the header and the loader call), see [README 2.6](../../README.md#26-firmware). For
-start-up loading, see [README 2.8](../../README.md#28-automatic-clb-configuration-at-start-up---autoload-addr).
+For the firmware side (including the header and the loader call), see [README 2.4](../../README.md#24-firmware). For
+start-up loading, see [README 2.6](../../README.md#26-automatic-clb-configuration-at-start-up---autoload-addr).
 
 ## About the pre-build step
 

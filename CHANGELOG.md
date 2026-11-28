@@ -3,7 +3,9 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.7 (2026-11-28)
+
+No change to openclb itself (the same code as 0.1.5 and 0.1.6); new example projects and documentation.
 
 ### Examples
 - `examples/vscode/` has the five button → CLB → LED projects as VS Code projects for the MPLAB extensions, the twins of
@@ -13,6 +15,14 @@ All notable changes to openclb. Install files for each version are attached to i
 
 ### Documentation
 - README "Start here" gives MPLAB X and VS Code parallel parts; two control characters in the README fixed.
+- README sections "2.4 MPLAB X" and "2.5 VS Code" removed: they only repeated Start here. Firmware, Verilog and autoload
+  are now 2.4, 2.5 and 2.6.
+- The README's device table says how the CLB is loaded: manual load on every chip, start-up loading (`--autoload`) as an
+  option on the PIC18-Q35 and PIC16F132xx, manual load only on the PIC16F131xx.
+- "Bare metal (no MCC)" stated where it applies: the new-project HOWTOs' titles, Start here, the VS Code example
+  READMEs; the add-to-existing guides say they work for bare-metal and MCC projects alike.
+- The four new-project HOWTOs call steps 2 and 3 the "initial" design and bitstream: run once by hand, after which the
+  build (pre-build step or `user.cmake`, step 6) regenerates the bitstream.
 
 ## 0.1.6 (2026-11-28)
 

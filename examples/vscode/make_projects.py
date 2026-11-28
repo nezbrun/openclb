@@ -97,8 +97,8 @@ add_custom_command(
 
 README = """# {name} (VS Code)
 
-VS Code project, for Microchip's MPLAB extensions, for the {device} Curiosity Nano ({kit}): SW0 ({sw}) -> CLB -> LED0
-(RC2). The LED is lit while the button is held; the CLB does the relaying (`clb/button.v`), and the CPU only sets it up.
+Bare-metal VS Code project (no MCC), for Microchip's MPLAB extensions, for the {device} Curiosity Nano ({kit}): SW0
+({sw}) -> CLB -> LED0 (RC2). The LED is lit while the button is held; the CLB does the relaying (`clb/button.v`), and the CPU only sets it up.
 It is the VS Code twin of [`../../mplabx/{name}.X`](../../mplabx/{name}.X), with the same code.
 
 {how}

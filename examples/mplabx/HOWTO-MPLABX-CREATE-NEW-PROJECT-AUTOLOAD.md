@@ -1,6 +1,6 @@
-# New MPLAB X project: button → CLB → LED, loaded at start-up
+# New bare-metal MPLAB X project: button → CLB → LED, loaded at start-up
 
-A step-by-step guide to building, from an empty MPLAB X project, what
+A step-by-step guide to building, from an empty MPLAB X project, a bare-metal project (no MCC) that does what
 [`pic18f56q35-button-autoload.X`](pic18f56q35-button-autoload.X) does. The onboard SW0 drives LED0 through the CLB, and
 the chip loads the CLB by itself at reset (`--autoload`), so the firmware never loads the bitstream.
 

@@ -1,6 +1,7 @@
-# New MPLAB X project: button → CLB → LED, loaded by the firmware
+# New bare-metal MPLAB X project: button → CLB → LED, loaded by the firmware
 
-A step-by-step guide to building, from an empty MPLAB X project, what the explicit-load examples do. The onboard SW0
+A step-by-step guide to building, from an empty MPLAB X project, a bare-metal project (no MCC) that does what the
+explicit-load examples do. The onboard SW0
 drives LED0 through the CLB, and the firmware loads the bitstream into the CLB at the start of `main()` with the openclb
 driver. This works on all three chips, and it is the only way on the **PIC16F131xx** (PIC16F13113 … PIC16F13145), which
 can't load the CLB at start-up. For the start-up (autoload) version, see [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).
@@ -88,7 +89,7 @@ bitstream anywhere, and the driver finds it through `start_clb_button`.
 
 `drivers` copies the loader into the `.X` folder: `clb_loader.c` / `clb_loader.h` for the PIC18F56Q35, `clb16.c` /
 `clb16.h` for the PIC16. You only need to do this once per project. Use this loader rather than the one MCC generates,
-which doesn't load on these boards (see the [README](../../README.md#26-firmware)).
+which doesn't load on these boards (see the [README](../../README.md#24-firmware)).
 
 ## 4. Add the files to the project
 

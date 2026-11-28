@@ -1,6 +1,6 @@
-# New VS Code project (MPLAB extensions): button → CLB → LED, loaded at start-up
+# New bare-metal VS Code project (MPLAB extensions): button → CLB → LED, loaded at start-up
 
-A step-by-step guide to a VS Code project, made with Microchip's MPLAB extensions, in which the onboard SW0 drives LED0
+A step-by-step guide to a bare-metal (no MCC) VS Code project, made with Microchip's MPLAB extensions, in which the onboard SW0 drives LED0
 through the CLB, and the chip loads the CLB by itself at reset (`--autoload`), so the firmware never loads the
 bitstream. It is the VS Code version of
 [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](../mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).

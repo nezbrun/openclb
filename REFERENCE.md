@@ -87,7 +87,7 @@ Checked with XC8 v4.00 on the PIC16F13145 and PIC16F13276:
 
 ## Loading at start-up
 
-How to use `--autoload` is in the README, section 2.8. This is why it writes 8 zero words after the bitstream, and how
+How to use `--autoload` is in the README, section 2.6. This is why it writes 8 zero words after the bitstream, and how
 it was tested.
 
 ### Why the zero words

@@ -1,6 +1,6 @@
-# New VS Code project (MPLAB extensions): button → CLB → LED, loaded by the firmware
+# New bare-metal VS Code project (MPLAB extensions): button → CLB → LED, loaded by the firmware
 
-A step-by-step guide to a VS Code project, made with Microchip's MPLAB extensions, in which the onboard SW0 drives LED0
+A step-by-step guide to a bare-metal (no MCC) VS Code project, made with Microchip's MPLAB extensions, in which the onboard SW0 drives LED0
 through the CLB, and the firmware loads the bitstream into the CLB at the start of `main()` with the openclb driver.
 This works on all three chips, and it is the only way on the **PIC16F131xx** (PIC16F13113 … PIC16F13145), which can't
 load the CLB at start-up. It is the VS Code version of

@@ -1,8 +1,8 @@
 # VS Code (MPLAB extensions) examples: button → CLB → LED
 
-How to use openclb in VS Code with Microchip's MPLAB extensions: five ready-made projects and step-by-step guides. They
-build the same button → CLB → LED design, with the same code, as the MPLAB X example projects in
-[`../mplabx/`](../mplabx/), which pass on the boards.
+How to use openclb in VS Code with Microchip's MPLAB extensions: five ready-made bare-metal projects (no MCC) and
+step-by-step guides. They build the same button → CLB → LED design, with the same code, as the MPLAB X example
+projects in [`../mplabx/`](../mplabx/), which pass on the boards.
 
 ## Projects
 

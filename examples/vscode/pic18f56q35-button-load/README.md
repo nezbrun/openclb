@@ -1,7 +1,7 @@
 # pic18f56q35-button-load (VS Code)
 
-VS Code project, for Microchip's MPLAB extensions, for the PIC18F56Q35 Curiosity Nano (EV55P36A): SW0 (RA6) -> CLB -> LED0
-(RC2). The LED is lit while the button is held; the CLB does the relaying (`clb/button.v`), and the CPU only sets it up.
+Bare-metal VS Code project (no MCC), for Microchip's MPLAB extensions, for the PIC18F56Q35 Curiosity Nano (EV55P36A): SW0
+(RA6) -> CLB -> LED0 (RC2). The LED is lit while the button is held; the CLB does the relaying (`clb/button.v`), and the CPU only sets it up.
 It is the VS Code twin of [`../../mplabx/pic18f56q35-button-load.X`](../../mplabx/pic18f56q35-button-load.X), with the same code.
 
 Explicit load: the firmware loads the bitstream into the CLB with the openclb driver (`clb_loader.c`) at the start of `main()`.
