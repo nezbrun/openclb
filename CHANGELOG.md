@@ -6,8 +6,9 @@ All notable changes to openclb. Install files for each version are attached to i
 ## Unreleased
 
 ### Documentation
-- README opens with its Contents, then a new "What is openclb" section: what it does, Verilog only, the supported
-  chips, what it is not, and where the internet is needed.
+- README opens with its Contents, then a new section 1, "What is openclb?": what it does, Verilog only, the supported
+  chips, what it is not, and where the internet is needed. The other sections move down one (install is now 2, use in
+  MPLAB X / VS Code 3 with subsections 3.1-3.6, command reference 4, building from source 5, regressions 6).
 
 ## 0.1.8 (2026-11-28)
 

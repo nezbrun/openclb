@@ -23,7 +23,7 @@ internet. The commands below assume the Verilog is in a `clb` folder next to the
 2. **Add them to the project:** `clb\bitstream.c` and the driver (`clb16.c` or `clb_loader.c`) to Source Files; the
    headers to Header Files if you like. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the driver header.
 3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c`
-   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see [README 2.4](../../README.md#24-firmware).
+   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see [README 3.4](../../README.md#34-firmware).
 4. **Rebuild the bitstream on every build** (recommended; the example projects do). Project Properties → Building → tick *Execute this line before
    build*. The command runs in the `.X` folder:
    ```
@@ -36,8 +36,8 @@ internet. The commands below assume the Verilog is in a `clb` folder next to the
    `.X` folder sits inside the project). Restart MPLAB X after changing PATH.
    If the design has an error, the step fails and stops the build, with openclb's message in the build output.
 
-For the firmware side (including the header and the loader call), see [README 2.4](../../README.md#24-firmware). For
-start-up loading, see [README 2.6](../../README.md#26-automatic-clb-configuration-at-start-up---autoload-addr).
+For the firmware side (including the header and the loader call), see [README 3.4](../../README.md#34-firmware). For
+start-up loading, see [README 3.6](../../README.md#36-automatic-clb-configuration-at-start-up---autoload-addr).
 
 ## About the pre-build step
 

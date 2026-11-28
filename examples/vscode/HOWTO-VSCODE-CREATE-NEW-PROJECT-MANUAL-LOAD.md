@@ -19,7 +19,7 @@ The code and commands are those of the ready-made projects in this folder and of
 - **VS Code** with Microchip's **MPLAB extensions**, **XC8 v4.00** and the device pack for your chip.
 - **openclb 0.1.5 or later.** On Windows, run `openclb-<ver>-win64-setup.exe` with "Add openclb to the PATH" ticked,
   then **restart VS Code**. Check it in a new VS Code terminal: `openclb --version`. See the
-  [README](../../README.md#1-install-openclb).
+  [README](../../README.md#2-install-openclb).
 - The board, plugged in by USB.
 
 No step needs the internet once openclb is installed.

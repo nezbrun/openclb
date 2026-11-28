@@ -24,7 +24,7 @@ Nothing here needs the internet. The commands assume the Verilog is in a `clb` f
    driver's `.c` are built without further steps. If your project lists its files one by one instead, add
    `clb/bitstream.c` and the driver's `.c` there. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the
    driver header. If the project was made with MCC's CLB module, remove MCC's `clbBitstream.S` from it and load the
-   CLB with the openclb driver (see [README 2.4](../../README.md#24-firmware)).
+   CLB with the openclb driver (see [README 3.4](../../README.md#34-firmware)).
 3. **Rebuild the bitstream when the Verilog changes** (recommended). Create `user.cmake` next to the generated
    `cmake/<project>/<configuration>/CMakeLists.txt` (the folder appears once the extension has configured the
    project). The extension includes this file and never overwrites it:

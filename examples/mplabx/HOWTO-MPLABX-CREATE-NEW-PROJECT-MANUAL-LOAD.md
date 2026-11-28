@@ -19,7 +19,7 @@ are MPLAB X's standard ones.
 - **MPLAB X v6.35** with **XC8 v4.00** and the device pack: **PIC18F-Q_DFP** for the PIC18F56Q35 (1.31.492 was used),
   **PIC16F1xxxx_DFP** for the PIC16 (1.29.444 for the PIC16F13145 and 1.32.471 for the PIC16F13276 were used).
 - **openclb 0.1.5 or later.** On Windows, run `openclb-<ver>-win64-setup.exe` with "Add openclb to the PATH" ticked,
-  then **restart MPLAB X**. Check it in a new terminal: `openclb --version`. See the [README](../../README.md#1-install-openclb).
+  then **restart MPLAB X**. Check it in a new terminal: `openclb --version`. See the [README](../../README.md#2-install-openclb).
 - The board, plugged in by USB.
 
 No step needs the internet once openclb is installed.
@@ -89,7 +89,7 @@ bitstream anywhere, and the driver finds it through `start_clb_button`.
 
 `drivers` copies the loader into the `.X` folder: `clb_loader.c` / `clb_loader.h` for the PIC18F56Q35, `clb16.c` /
 `clb16.h` for the PIC16. You only need to do this once per project. Use this loader rather than the one MCC generates,
-which doesn't load on these boards (see the [README](../../README.md#24-firmware)).
+which doesn't load on these boards (see the [README](../../README.md#34-firmware)).
 
 ## 4. Add the files to the project
 
