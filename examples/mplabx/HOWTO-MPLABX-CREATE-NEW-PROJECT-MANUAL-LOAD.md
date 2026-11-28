@@ -201,7 +201,7 @@ What makes this an **explicit-load** project:
 - If the load fails, the LED blinks instead of following the button.
 - The header declares `start_clb_button`. Don't add your own `extern` for it: XC8 rejects it (error 1098).
 
-## 6. Optional: rebuild the bitstream on every build
+## 6. Rebuild the bitstream on every build
 
 **File → Project Properties → Building**, tick **Execute this line before build**, and enter the `build` line from
 step 3 with forward slashes, e.g.:
@@ -210,10 +210,12 @@ step 3 with forward slashes, e.g.:
 openclb build clb/button.v -d PIC16F13145 -o clb --symbol clb_button
 ```
 
-It must match step 3 exactly. Leave `drivers` out: the driver is copied once. When nothing has changed, the step
-costs a second or two per build. A Verilog error stops the build with openclb's message in the Output window. Skip
-this step if you'd rather rerun step 3 by hand after editing `button.v`. For a team, read "About the pre-build step"
-in the [README](../../README.md#24-mplab-x) first.
+It must match step 3 exactly. Leave `drivers` out: the driver is copied once. From now on, after editing `button.v`
+you just build again: MPLAB X runs openclb first. When nothing has changed, the step costs a second or two per build.
+A Verilog error stops the build with openclb's message in the Output window. The example projects are set up the same
+way. Leave the step out only if the project must also build on machines without openclb; then rerun step 3 by hand
+after editing `button.v`. For a team, read
+[About the pre-build step](HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md#about-the-pre-build-step) first.
 
 ## 7. Build, program and check
 
@@ -225,7 +227,7 @@ in the [README](../../README.md#24-mplab-x) first.
 
 | Symptom | Likely cause |
 |---|---|
-| The pre-build line says `'openclb' is not recognized` | MPLAB X was started before openclb went on PATH. Restart it, or give the full path, e.g. `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` |
+| The build stops at the pre-build step with `process_begin: CreateProcess(NULL, openclb build …) failed` | openclb isn't on MPLAB X's PATH: MPLAB X was started before openclb was installed. Restart MPLAB X. Restart it, or give the full path, e.g. `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` |
 | `clb_loader.h` / `clb16.h` not found | `openclb drivers` wasn't run in the `.X` folder, or its files weren't added to the project (steps 3 and 4) |
 | XC8 error 1098 "conflicting declarations" | You also wrote your own `extern … start_clb_button;`. Delete it; the header declares it |
 | LED0 blinks | `CLB_Load()` / `CLB16_Start()` failed. Check that the bitstream was built for this device (`-d`), and that you use the openclb driver, not MCC's `CLB1_Initialize()` |

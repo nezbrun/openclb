@@ -97,17 +97,24 @@ reference.
     chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
   - [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md):
     the firmware loads it (all three chips, and the only way on the PIC16F13145).
+- **Make a new VS Code project (MPLAB extensions), step by step:** the same two cases,
+  [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md) and
+  [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md).
+- **Add openclb to a project you already have:**
+  [MPLAB X](examples/mplabx/HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md) or
+  [VS Code](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md).
 - **Or open a ready-made one:** `examples\mplabx\` has five bare-metal MPLAB X projects (no MCC) in which the onboard
   button drives the onboard LED through the CLB, with a C bitstream. PIC18F56Q35 and PIC16F13276: one autoload and one
   explicit-load project each; PIC16F13145: explicit load only, since it has no start-up loading. They build with
   MPLAB X's tools as they are, in the production and debug images, and all five pass on the boards (2026-11-27). A
-  debug session in the IDE wasn't tried. `make_projects.py` regenerates them.
+  debug session in the IDE wasn't tried. Each runs openclb as a pre-build step, so editing `clbutton.v` and building
+  again is enough; building them therefore needs openclb on PATH. `make_projects.py` regenerates them.
 - **More designs:** `examples\c-bitstreams\` has five (Q35, PIC16F13145, PIC16F13276, including an `--autoload` build),
   each with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
 
 The rest of this section is reference:
 - 2.2 shows how the pieces fit together;
-- 2.4 and 2.5 add openclb to an existing MPLAB X or VS Code project;
+- 2.4 and 2.5 list the MPLAB X and VS Code guides, with a summary of each;
 - 2.6 and 2.7 cover the firmware and the Verilog;
 - 2.3 and 2.8 are background: why the output is C, and loading the CLB at start-up.
 
@@ -165,90 +172,27 @@ How the C form works on each chip: [REFERENCE.md](REFERENCE.md#what-bitstreamc-c
 
 ### 2.4 MPLAB X
 
-**For a complete walk-through from an empty MPLAB X project**, with the wizard, the Verilog, the commands, `main.c` and
-troubleshooting, see [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md)
-(the chip loads the CLB at reset) or
-[HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md) (the
-firmware loads it). The steps below are the short version, for adding openclb to an existing project.
+- **New project:** [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md)
+  (the chip loads the CLB at reset) or
+  [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md) (the
+  firmware loads it).
+- **Existing project:** [HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md](examples/mplabx/HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md).
+  It also explains the optional pre-build step, which reruns openclb on every build, and why a team should pin the
+  openclb version if it uses one.
 
-Tested with MPLAB X v6.35's build tools (`prjMakefilesGenerator` + `make`) and XC8 v4.00: the five button → CLB → LED
-projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 dice example.
-
-1. **Generate the files once**, before opening the project, from the project's root folder:
-   ```
-   openclb build clb\design.v --device PIC16F13145 -o clb
-   openclb drivers --device PIC16F13145 -o .
-   ```
-   MPLAB X will not open a project that refers to a missing file.
-2. **Add them to the project:** `clb\bitstream.c` and the driver (`clb16.c` or `clb_loader.c`) to Source Files; the
-   headers to Header Files if you like. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the driver header.
-3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c`
-   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see 2.6.
-4. **Optional: rebuild the bitstream on every build.** Project Properties → Building → tick *Execute this line before
-   build*. The command runs in the `.X` folder:
-   ```
-   openclb build ../clb/design.v --device PIC16F13145 -o ../clb
-   ```
-   It takes a second or two. When nothing changed, `bitstream.c` keeps its time stamp, so nothing is recompiled.
-   If `openclb` is not on MPLAB X's PATH, give its full path, e.g.
-   `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` (installer, per user), or a path relative to the `.X`
-   folder for a copy in the project (`tools/openclb/openclb.exe`, or `../tools/openclb/openclb.exe` when the
-   `.X` folder sits inside the project). Restart MPLAB X after changing PATH.
-   If the design has an error, the step fails and stops the build, with openclb's message in the build output.
-
-**About the pre-build step**
-
-- **What it does.** MPLAB X runs the line before every build, in the `.X` folder (on Windows under `cmd.exe`), and
-  stops the build if it fails. MPLAB X doesn't know that `bitstream.c` comes from the Verilog, so the step runs every
-  time, not only when a `.v` file changed. That is cheap: a build takes a second or two, and openclb rewrites
-  `bitstream.c` and the header only when their content changes, so an unchanged design recompiles nothing.
-- **Paths** in the line are relative to the `.X` folder. Forward slashes work, also for the program itself
-  (`tools/openclb/openclb.exe`). Quote a path that contains spaces.
-- **You don't need it.** Without the step, run `openclb build` yourself after changing the Verilog and commit the
-  result; the project then builds on any machine, with or without openclb. With the step, every machine that builds
-  the project needs openclb.
-- **Every machine regenerates the bitstream.** The same openclb version and inputs always give the same bitstream,
-  but a different version can place the design differently, and so can a wheel install that picked up a newer Yosys
-  from PyPI (the installer, the portable zip and the offline zip pin it). Both placements pass openclb's simulation
-  check, but a design near its speed limit can pass on the chip with one and fail with the other (seen at 32 MHz on a
-  PIC16F13276). For a team, either copy the portable exe into the project and call it by its relative path, so
-  everyone uses the same version, or leave the step off and commit the generated files.
-- **Choose one place for the options.** The line must give the same `--device`, `--symbol`, `--autoload` and
-  `--format` as the files your firmware expects; a mismatch shows up as a compile or link error, or as a CLB that
-  doesn't load.
-
-Test results for this step: [REFERENCE.md](REFERENCE.md#mplab-x-pre-build-step).
+In short: run `openclb build` (and, for explicit loading, `openclb drivers`) once, add `clbitstream.c` and the
+driver's `.c` to Source Files, and `#include "clb/clb_output_mappings.h"` in your firmware (2.6).
 
 ### 2.5 VS Code with the MPLAB extensions
 
-Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 v4.00) on a PIC18F56Q35 project.
+- **New project:** [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md)
+  or [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md).
+- **Existing project:** [HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md),
+  including the `user.cmake` that rebuilds the bitstream when the Verilog changes.
 
-1. Run `openclb build` and `openclb drivers` once, as in 2.4, then add `clb/bitstream.c` and the driver `.c` to the
-   project as ordinary source files.
-2. Optional, to rebuild the bitstream when the Verilog changes: create `user.cmake` next to the generated
-   `cmake/<project>/<configuration>/CMakeLists.txt`. The extension includes this file and never overwrites it:
-   ```cmake
-   # openclb: rebuild the CLB bitstream when the Verilog changes
-   find_program(OPENCLB openclb REQUIRED)
-   set(CLB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../clb")
-   cmake_path(NORMAL_PATH CLB_DIR)
-   file(GLOB CLB_SOURCES CONFIGURE_DEPENDS "${CLB_DIR}/*.v" "${CLB_DIR}/*.sv")
-   add_custom_command(
-       OUTPUT  "${CLB_DIR}/bitstream.c" "${CLB_DIR}/clb_output_mappings.h"
-       COMMAND "${OPENCLB}" build ${CLB_SOURCES} --device PIC18F56Q35 -o "${CLB_DIR}"
-       DEPENDS ${CLB_SOURCES}
-       COMMENT "openclb: Verilog -> CLB bitstream"
-       VERBATIM)
-   ```
-   `../../../clb` is the `clb` folder in the project root. If `openclb` is not on PATH, add
-   `HINTS "<folder of openclb.exe>"` to `find_program`. With `--format S`, the OUTPUT is `"${CLB_DIR}/bitstream.S"`.
-   Don't use `target_sources` for it: the extension randomises the target name, and XC8's rules wouldn't apply.
-
-The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is recompiled.
-A design error fails the build with openclb's message. Test results: [REFERENCE.md](REFERENCE.md#vs-code-cmake-recipe).
-
-Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
-nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.
+In short: run `openclb build` (and `openclb drivers`) once in the project's root folder. A project made by the MPLAB
+extension includes every file in its folder, so `clb/bitstream.c` is built without further steps. Then
+`#include "clb/clb_output_mappings.h"` in your firmware (2.6).
 
 ### 2.6 Firmware
 

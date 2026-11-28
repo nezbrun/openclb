@@ -1,0 +1,53 @@
+# Add openclb to an existing VS Code project (MPLAB extensions)
+
+How to add a CLB design built by openclb to a project you already have in VS Code with Microchip's MPLAB extensions.
+To start from an empty project instead, follow
+[HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md) (the chip loads the CLB at
+reset) or [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md) (the
+firmware loads it).
+
+Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 v4.00) on PIC18F56Q35 projects.
+Nothing here needs the internet. The commands assume the Verilog is in a `clb` folder in the project root.
+
+## Steps
+
+1. **Generate the files once**, from the project's root folder (Terminal → New Terminal opens there):
+   ```
+   openclb build clb\design.v --device PIC18F56Q35 -o clb
+   openclb drivers --device PIC18F56Q35 -o .
+   ```
+2. **Make sure the project includes them.** A project made by the MPLAB extension usually includes every file in its
+   folder: `.vscode/<project>.mplab.json` has `"include": "**/*"` in its `fileSets`. Then `clb/bitstream.c` and the
+   driver's `.c` are built without further steps. If your project lists its files one by one instead, add
+   `clb/bitstream.c` and the driver's `.c` there. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the
+   driver header. If the project was made with MCC's CLB module, remove MCC's `clbBitstream.S` from it and load the
+   CLB with the openclb driver (see [README 2.6](../../README.md#26-firmware)).
+3. **Rebuild the bitstream when the Verilog changes** (recommended). Create `user.cmake` next to the generated
+   `cmake/<project>/<configuration>/CMakeLists.txt` (the folder appears once the extension has configured the
+   project). The extension includes this file and never overwrites it:
+   ```cmake
+   # openclb: rebuild the CLB bitstream when the Verilog changes
+   find_program(OPENCLB openclb REQUIRED)
+   set(CLB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../clb")
+   cmake_path(NORMAL_PATH CLB_DIR)
+   file(GLOB CLB_SOURCES CONFIGURE_DEPENDS "${CLB_DIR}/*.v" "${CLB_DIR}/*.sv")
+   add_custom_command(
+       OUTPUT  "${CLB_DIR}/bitstream.c" "${CLB_DIR}/clb_output_mappings.h"
+       COMMAND "${OPENCLB}" build ${CLB_SOURCES} --device PIC18F56Q35 -o "${CLB_DIR}"
+       DEPENDS ${CLB_SOURCES}
+       COMMENT "openclb: Verilog -> CLB bitstream"
+       VERBATIM)
+   ```
+   `../../../clb` is the `clb` folder in the project root. If `openclb` is not on PATH, add
+   `HINTS "<folder of openclb.exe>"` to `find_program`. With `--format S`, the OUTPUT is `"${CLB_DIR}/bitstream.S"`.
+   Don't use `target_sources` for it: the extension randomises the target name, and XC8's rules wouldn't apply.
+
+The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is recompiled.
+A design error fails the build with openclb's message. Test results: [REFERENCE.md](../../REFERENCE.md#vs-code-cmake-recipe).
+
+The step runs openclb on every machine that builds the project, so the team advice for MPLAB X's pre-build step
+applies here too: see "Every machine regenerates the bitstream" in
+[HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md](../mplabx/HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md#about-the-pre-build-step).
+
+Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
+nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.

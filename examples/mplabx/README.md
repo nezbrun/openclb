@@ -5,10 +5,19 @@ onboard LED0 **through the CLB**: the CLB design (`clb/button.v`) copies the but
 sets the CLB up and then idles. Both are active low, so the LED is lit while the button is held. All use the C
 bitstream (`clb/bitstream.c`, from `openclb build --format c`), not a `.S` file.
 
+**Each project runs openclb as a pre-build step** (Project Properties > Building > *Execute this line before build*),
+so after editing `clb/button.v` you just build again. Building the projects therefore needs openclb on PATH: install
+it with the Windows installer and restart MPLAB X. Without openclb, the build stops at the pre-build step with
+`process_begin: CreateProcess(NULL, openclb build …) failed`; untick the step to build from the committed
+`clb/bitstream.c` instead. All five build this way with MPLAB X v6.35's tools and the openclb 0.1.5 exe (2026-11-28).
+
 **To make such a project yourself**, from an empty MPLAB X project, follow one of the step-by-step guides:
 - [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md): the chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
 - [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md): the firmware loads it with the openclb driver (all three chips, and the
   only way on the PIC16F13145).
+
+To add openclb to a project you already have, see [HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md](HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md).
+For VS Code with the MPLAB extensions, see [`../vscode/`](../vscode/).
 
 - **PIC18F56Q35:** the bitstream is a plain `const uint16_t start_clb_button[]` array: `__section()` for explicit
   load, `__at(0xFB00)` for autoload.

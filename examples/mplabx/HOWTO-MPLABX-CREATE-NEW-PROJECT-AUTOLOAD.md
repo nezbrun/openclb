@@ -123,7 +123,7 @@ What makes this an **autoload** project:
 - There is no `CLB_Load()` call. The firmware only sets the CLB clock, the pins and the enable bit.
 - The `#error` check catches a `bitstream.c` that was built for a different address.
 
-## 6. Optional: rebuild the bitstream on every build
+## 6. Rebuild the bitstream on every build
 
 **File → Project Properties → Building**, tick **Execute this line before build**, and enter:
 
@@ -131,9 +131,10 @@ What makes this an **autoload** project:
 openclb build clb/button.v -d PIC18F56Q35 -o clb --symbol clb_button --autoload 0xFB00
 ```
 
-It must match step 3 exactly. When nothing has changed, it costs a second or two per build. A Verilog error stops the
-build with openclb's message in the Output window. Skip this step if you'd rather rerun step 3 by hand after editing
-`button.v`. For a team, read "About the pre-build step" in the [README](../../README.md#24-mplab-x) first.
+It must match step 3 exactly. From now on, after editing `button.v` you just build again: MPLAB X runs openclb first.
+When nothing has changed, it costs a second or two per build. A Verilog error stops the build with openclb's message in
+the Output window. The example projects are set up the same way. Leave the step out only if the project must also
+build on machines without openclb; then rerun step 3 by hand after editing `button.v`. For a team, read [About the pre-build step](HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md#about-the-pre-build-step) first.
 
 ## 7. Build, program and check
 
@@ -147,7 +148,7 @@ build with openclb's message in the Output window. Skip this step if you'd rathe
 
 | Symptom | Likely cause |
 |---|---|
-| The pre-build line says `'openclb' is not recognized` | MPLAB X was started before openclb went on PATH. Restart it, or give the full path, e.g. `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` |
+| The build stops at the pre-build step with `process_begin: CreateProcess(NULL, openclb build …) failed` | openclb isn't on MPLAB X's PATH: MPLAB X was started before openclb was installed. Restart MPLAB X. Restart it, or give the full path, e.g. `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` |
 | `#error … another --autoload address` | `bitstream.c` was built without `--autoload 0xFB00`, or with a different address. Rerun step 3 |
 | XC8 error 1098 "conflicting declarations" | You also wrote your own `extern … start_clb_button;`. Delete it; the header declares it |
 | The LED never lights | Check that `CLBSU = ON` and `CLBSA = 0xFB` are in the config pragmas, and that the pre-build line (if used) has `--autoload 0xFB00` |
