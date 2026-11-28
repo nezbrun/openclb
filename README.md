@@ -17,13 +17,23 @@ models are reverse-engineered too, so test designs on the hardware. MIT license 
 
 ## Install
 
-You need Python 3.9 or later. Choose one of these:
+Download one of the three install files from the
+[v0.1.4 release](https://github.com/nezbrun/openclb/releases/tag/v0.1.4) (all versions:
+[Releases](https://github.com/nezbrun/openclb/releases)):
 
-- From the wheel (fetches Yosys from PyPI): `pip install openclb-0.1.4-py3-none-any.whl`
-- Without internet: unzip `openclb-0.1.4-offline.zip`, then run `install.bat` (Windows) or `install.sh` (Linux,
-  macOS). Python is still needed.
-- Without Python (Windows x64): unzip `openclb-0.1.4-win64.zip` and put the `openclb-0.1.4-win64` folder on PATH (or
-  call `openclb.exe` by its full path).
+| File | Size | For |
+|---|---|---|
+| [openclb-0.1.4-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-py3-none-any.whl) | 120 KB | Python 3.9 or later, with internet |
+| [openclb-0.1.4-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-offline.zip) | 63 MB | Python 3.9 or later, no internet |
+| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64, no Python needed |
+
+- Wheel (fetches Yosys from PyPI): `pip install openclb-0.1.4-py3-none-any.whl`
+- Offline zip: unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It holds every dependency
+  wheel, so nothing is downloaded. Python is still needed.
+- Windows exe: unzip it and put the `openclb-0.1.4-win64` folder on PATH (or call `openclb.exe` by its full path).
+  The exe is not signed, so SmartScreen or antivirus may warn the first time.
+
+To install from the source instead: `pip install .` in a clone of this repository.
 
 Then check the install: `openclb selftest`
 
@@ -344,6 +354,10 @@ pip install -e .                  (needs setuptools; add --no-build-isolation wi
 python tools/build_dist.py        dist/openclb-<ver>-py3-none-any.whl and dist/openclb-<ver>-offline.zip
 python tools/build_exe.py         dist/openclb-<ver>-win64.zip (needs pyinstaller)
 ```
+`dist/` is not kept in git. To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`, rebuild
+`dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the three files.
+Update the version and links in "Install" above.
+
 `tests/` holds the equivalence tests against the original JavaScript tools and the vendor samples. Those are not
 included in the package.
 
