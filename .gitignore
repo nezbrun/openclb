@@ -20,3 +20,11 @@ __pycache__/
 # openclb --keep record files written outside the committed examples
 synth.json
 yosys.log
+
+# VS Code (MPLAB extensions) example projects: everything the extension generates or builds; user.cmake is ours
+examples/vscode/*/_build/
+examples/vscode/*/out/
+examples/vscode/*/cmake/*/*/.generated/
+examples/vscode/*/cmake/*/*/CMakeLists.txt
+examples/vscode/*/cmake/*/*/CMakePresets.json
+examples/vscode/*/.vscode/*.mplab-local.json

@@ -32,7 +32,9 @@ No step needs the internet once openclb is installed.
 
 All of the paths below are relative to that `.X` folder.
 
-## 2. Write the CLB design
+## 2. Write the initial CLB design
+
+This is the starting design. After step 6 you can change it at any time: the build regenerates the bitstream.
 
 Create the folder `clb` in the `.X` folder, and in it the file `clb\button.v`:
 
@@ -46,7 +48,10 @@ module main(CLK, CLBIN0PPS_sync, CLBOUTL0_async);
 endmodule
 ```
 
-## 3. Generate the bitstream
+## 3. Generate the initial bitstream
+
+You run this by hand only once, to create the files the project needs. From step 6 on, the project's pre-build step
+reruns it on every build, so after editing `button.v` you only build again.
 
 Open a terminal in the `.X` folder and run:
 

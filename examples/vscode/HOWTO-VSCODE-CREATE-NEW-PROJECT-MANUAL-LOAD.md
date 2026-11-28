@@ -10,8 +10,8 @@ start-up (autoload) version, see [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](H
 It is written for the **PIC18F56Q35 Curiosity Nano (EV55P36A)** and the **PIC16F13145 Curiosity Nano (EV06M52A)**.
 The changes for the **PIC16F13276 Curiosity Nano (EV18Z11A)** are at the end.
 
-The code and commands are those of the MPLAB X examples in [`../mplabx/`](../mplabx/), which pass on the boards (LED0
-follows SW0), and the `user.cmake` recipe was tested with the extension's CMake build. The extension's own screens
+The code and commands are those of the ready-made projects in this folder and of their MPLAB X twins in
+[`../mplabx/`](../mplabx/), which pass on the boards (LED0 follows SW0), and the `user.cmake` recipe was tested with the extension's CMake build. The extension's own screens
 (steps 1 and 7) weren't driven; their wording can differ between extension versions.
 
 ## Before you start
@@ -35,7 +35,9 @@ No step needs the internet once openclb is installed.
 
 All of the paths below are relative to the project's root folder. **Terminal → New Terminal** opens a terminal there.
 
-## 2. Write the CLB design
+## 2. Write the initial CLB design
+
+This is the starting design. After step 6 you can change it at any time: the build regenerates the bitstream.
 
 Create the folder `clb` in the project's root folder, and in it the file `clb\button.v`. Both designs copy the button
 input to an output; only the output port's name differs.
@@ -62,7 +64,10 @@ module main(CLK, CLBIN0PPS_sync, PPS_OUT0);
 endmodule
 ```
 
-## 3. Generate the bitstream and copy the driver
+## 3. Generate the initial bitstream and copy the driver
+
+You run this by hand only once, to create the files the project needs. From step 6 on, `user.cmake` reruns it whenever
+a `.v` file changes, so after editing `button.v` you only build again.
 
 In the terminal, in the project's root folder, for the PIC18F56Q35:
 

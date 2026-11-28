@@ -3,6 +3,17 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+### Examples
+- `examples/vscode/` has the five button → CLB → LED projects as VS Code projects for the MPLAB extensions, the twins of
+  `examples/mplabx/`: the same code, plus `.vscode/<name>.mplab.json` and a `user.cmake` that reruns openclb when the
+  Verilog changes. `examples/vscode/make_projects.py` generates them from the MPLAB X projects. All five build with
+  the extensions' CMake/Ninja, with hex files identical to the MPLAB X builds.
+
+### Documentation
+- README "Start here" gives MPLAB X and VS Code parallel parts; two control characters in the README fixed.
+
 ## 0.1.6 (2026-11-28)
 
 No change to openclb itself (the same code as 0.1.5); new documentation and example-project settings.

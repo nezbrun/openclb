@@ -115,9 +115,13 @@ three chips, and the only way on the PIC16F13145). If unsure, start with manual 
   - [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md)
   - [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md)
 - **Existing project:** [HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md)
-- **Ready-made projects:** none for VS Code. The guides take about the same time as opening one, and their code is that
-  of the MPLAB X examples, which pass on the boards. The `user.cmake` that rebuilds the bitstream was tested with the
-  extensions' CMake and Ninja; the extension's own screens weren't driven in testing.
+- **Ready-made projects:** `examples\vscode\` has the same five projects as `examples\mplabx\`, with the same code,
+  as VS Code projects for the MPLAB extensions. Open a project folder in VS Code; the extension reads its
+  `.vscode\<name>.mplab.json` and generates the CMake files. Each has a `user.cmake` that reruns openclb when
+  `clb\button.v` changes, so building them needs openclb on PATH. The five build with the MPLAB extensions' CMake 4.5 and Ninja 1.13 (with the CMake files the extension generates
+  recreated for the test) and the openclb 0.1.6 exe, and each hex is byte-identical to its MPLAB X twin's, which
+  passes on the board (2026-11-28). Opening them in the extension itself wasn't tried.
+  `make_projects.py` there regenerates them from the MPLAB X projects.
 
 #### Either IDE
 
@@ -201,6 +205,7 @@ driver's `.c` to Source Files, and `#include "clb/clb_output_mappings.h"` in you
   or [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md).
 - **Existing project:** [HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md),
   including the `user.cmake` that rebuilds the bitstream when the Verilog changes.
+- **Ready-made projects:** the five in `examples\vscode\` (2.1).
 
 In short: run `openclb build` (and `openclb drivers`) once in the project's root folder. A project made by the MPLAB
 extension includes every file in its folder, so `clb/bitstream.c` is built without further steps. Then

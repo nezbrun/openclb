@@ -10,8 +10,8 @@ It is written for the **PIC18F56Q35 Curiosity Nano (EV55P36A)**. The changes for
 the firmware on any of the three chips, see
 [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md).
 
-The code and commands are those of the MPLAB X examples in [`../mplabx/`](../mplabx/), which pass on the boards (LED0
-follows SW0), and the `user.cmake` recipe was tested with the extension's CMake build. The extension's own screens
+The code and commands are those of the ready-made projects in this folder and of their MPLAB X twins in
+[`../mplabx/`](../mplabx/), which pass on the boards (LED0 follows SW0), and the `user.cmake` recipe was tested with the extension's CMake build. The extension's own screens
 (steps 1 and 7) weren't driven; their wording can differ between extension versions.
 
 ## Before you start
@@ -35,7 +35,9 @@ No step needs the internet once openclb is installed.
 
 All of the paths below are relative to the project's root folder. **Terminal → New Terminal** opens a terminal there.
 
-## 2. Write the CLB design
+## 2. Write the initial CLB design
+
+This is the starting design. After step 6 you can change it at any time: the build regenerates the bitstream.
 
 Create the folder `clb` in the project's root folder, and in it the file `clb\button.v`:
 
@@ -49,7 +51,10 @@ module main(CLK, CLBIN0PPS_sync, CLBOUTL0_async);
 endmodule
 ```
 
-## 3. Generate the bitstream
+## 3. Generate the initial bitstream
+
+You run this by hand only once, to create the files the project needs. From step 6 on, `user.cmake` reruns it whenever
+a `.v` file changes, so after editing `button.v` you only build again.
 
 In the terminal, in the project's root folder:
 
