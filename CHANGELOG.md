@@ -3,6 +3,17 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+### Documentation
+- README section 2 starts with "Start here": the example projects and two new step-by-step guides for creating an
+  MPLAB X project from scratch (`examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md` and
+  `…-MANUAL-LOAD.md`).
+- Deep background and test records moved from the README to `REFERENCE.md`: what `bitstream.c` contains, why
+  `--autoload` writes zero words, why MCC's loader doesn't load, and the MPLAB X, VS Code and `clb_ble` test results.
+- README: the pre-build step explained (and why a team should pin the openclb version), Windows-only testing stated,
+  and why the PIC16F131xx can't load the CLB at start-up.
+
 ## 0.1.5 (2026-11-28)
 
 ### Changed

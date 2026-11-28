@@ -5,7 +5,7 @@ Offline Verilog → CLB bitstream for Microchip's Configurable Logic Block on:
 | Family | Devices | Bitstream | CLB loaded at start-up (`--autoload`) |
 |---|---|---|---|
 | PIC18-Q35 | PIC18F56Q35 family | 418 words | yes |
-| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **no**: the firmware loads it (see 2.9) |
+| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **no**: the firmware loads it (see 2.8) |
 | PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words | yes |
 
 **Tested on Windows only** (Windows 11, x64). The Linux and macOS parts of the offline zip and the wheel are built for
@@ -27,6 +27,8 @@ version: [CHANGELOG.md](CHANGELOG.md).
 3. [Command reference](#3-command-reference)
 4. [Build openclb from source](#4-build-openclb-from-source)
 5. [Regression commands (developers)](#5-regression-commands-developers)
+
+Background and test records: [REFERENCE.md](REFERENCE.md).
 
 **Where the internet is needed**
 
@@ -107,7 +109,10 @@ The rest of this section is reference:
 - 2.2 shows how the pieces fit together;
 - 2.4 and 2.5 add openclb to an existing MPLAB X or VS Code project;
 - 2.6 and 2.7 cover the firmware and the Verilog;
-- 2.3, 2.8 and 2.9 are background: why the output is C, what the file holds, and loading at start-up.
+- 2.3 and 2.8 are background: why the output is C, and loading the CLB at start-up.
+
+Deeper background (what `bitstream.c` holds and why, why the autoload needs zero words, why MCC's loader fails) and the
+test records are in [REFERENCE.md](REFERENCE.md).
 
 ### 2.2 The idea
 
@@ -156,7 +161,7 @@ When to use `--format S`:
 Use one or the other, never both: they define the same labels. When an output folder switches format, `openclb build`
 deletes the other format's file, but only if openclb wrote it.
 
-How the C form works on each chip is in 2.8.
+How the C form works on each chip: [REFERENCE.md](REFERENCE.md#what-bitstreamc-contains).
 
 ### 2.4 MPLAB X
 
@@ -212,19 +217,7 @@ projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 
   `--format` as the files your firmware expects; a mismatch shows up as a compile or link error, or as a CLB that
   doesn't load.
 
-**Tested** (2026-11-28, openclb 0.1.5 exe, MPLAB X v6.35's generated makefiles, which run the step under `cmd.exe`)
-on copies of `pic18f56q35-button-load` and `pic16f13276-button-autoload` (with `--autoload 0x3F00`):
-- **openclb on PATH** (the 0.1.5 installer) and **the portable exe inside the project**
-  (`tools/openclb/openclb.exe build …`, with openclb not on PATH; forward slashes work) behave the same;
-- the first build, with no generated files, writes `bitstream.c` and the header identical to the committed ones;
-- a rebuild with nothing changed reports "(unchanged)" and compiles nothing;
-- editing `button.v` recompiles only `bitstream.c` and changes the hex; reverting gives the first hex again;
-- the PIC16F13276 autoload words land at word 0x3F00;
-- a Verilog error stops the build: make fails, the output shows Yosys's message with the line number, and the
-  previous hex is left alone.
-
-The IDE itself wasn't driven; its Build button runs these same makefiles. The step was first tested on 2026-11-25
-with `.S` output (openclb 0.1.0) on Microchip's dice example.
+Test results for this step: [REFERENCE.md](REFERENCE.md#mplab-x-pre-build-step).
 
 ### 2.5 VS Code with the MPLAB extensions
 
@@ -252,21 +245,7 @@ Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 
    Don't use `target_sources` for it: the extension randomises the target name, and XC8's rules wouldn't apply.
 
 The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is recompiled.
-A design error fails the build with openclb's message.
-
-**Tested** (2026-11-28, openclb 0.1.5 exe, the MPLAB extensions' CMake 4.5 and Ninja 1.13, XC8 v4.00) with this exact
-`user.cmake` (plus `--symbol clb_button`) on a PIC18F56Q35 project laid out as the extension generates it, with
-`clb/bitstream.c` in its C source list, built from the `pic18f56q35-button-load` example:
-- first build: openclb runs, everything compiles and links;
-- nothing changed: no work at all;
-- `button.v` touched but not changed: openclb reruns and reports "(unchanged)", nothing is recompiled or relinked;
-- `button.v` edited: only `bitstream.c` is recompiled, then relinked, and the hex changes; reverting gives the first
-  hex again;
-- `bitstream.c` and the header deleted: the build regenerates them, identical to the committed ones;
-- a Verilog error: the build stops with Yosys's message and line number, and the hex is left alone.
-
-The hex was byte-identical to the MPLAB X build of the same example. The recipe was first tested on 2026-11-25 with
-`.S` output (openclb 0.1.0).
+A design error fails the build with openclb's message. Test results: [REFERENCE.md](REFERENCE.md#vs-code-cmake-recipe).
 
 Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
 nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.
@@ -292,12 +271,8 @@ CLB16_Start(CLB16_ADDR(start_clb_config), CLB16_CLK_HFINTOSC);
 With `--format S`, declare the label yourself instead of including the declaration: `extern uint32_t start_clb_config;`
 (PIC18) or `extern uint16_t start_clb_config;` (PIC16). The header's placement notes still apply.
 
-Use these loaders, not the one MCC generates.
-- MCC's `clb1.c` (`CLB1_Configure(&start_clb_config)`) links with an openclb `bitstream.S`. The dice example was built
-  that way and checked in simulation only.
-- But it doesn't load on the boards. The scan needs `CRCCON0.CRCEN = 1` and `CRCGO = 1`, and MCC's code runs it with
-  both off: in the dice project `CLB1_Initialize()` runs before `CRC_Initialize()`, which leaves CRCEN off anyway.
-- Nothing loads then, not even Microchip's own bitstreams. On the Q35, MCC's load sequence stalled.
+Use these loaders, not the one MCC generates: MCC's `clb1.c` links with an openclb bitstream but doesn't load it on
+the boards ([REFERENCE.md](REFERENCE.md#why-mccs-loader-doesnt-load)).
 
 `clb_output_mappings.h` also lists where output enables and peripheral signals were placed, with the firmware line for
 each (e.g. `CLB16_SetOutputEnable(3, CLB16_OE_BLE(7));`).
@@ -333,86 +308,9 @@ that drives that output is then BLE N.
 
 This matters most for `PPS_OEn` on the PIC16F131xx, where the firmware selects the BLE
 (`CLB16_SetOutputEnable(n, CLB16_OE_BLE(7))`). With the attribute, the firmware no longer has to take it from
-the header.
+the header. Board test: [REFERENCE.md](REFERENCE.md#clb_ble-on-the-boards).
 
-Tested on the boards (2026-11-27) with test 5's `placed.v`, all eight `PPS_OEn` fixed to BLEs that differ from the
-placer's own choice in every position:
-- **PIC16F13145:** BLEs 7, 11, … 31, 3. The pin follows the enable in all 30 rounds, with 0 mismatches.
-- **PIC16F13276:** 0 mismatches, every round identical to the committed log.
-
-### 2.8 What `bitstream.c` contains
-
-The form depends on the chip (`--symbol` changes `<sym>`; the default is `clb_config`).
-
-**PIC18-Q35: a `const` array.**
-```c
-const uint16_t start_clb_config[418] __section("clb_config") = { 0x0040, 0x0040, ... };
-/* with --autoload ADDR: */
-const uint16_t start_clb_config[426] __at(ADDR) = { ..., 0x0000, ... };   /* the last 8 words are zero */
-```
-- XC8 stores PIC18 const data as raw program-memory bytes, so the words in flash are the same as a `bitstream.S`
-  would give. No function or inline assembly is needed.
-- **`__section()` keeps the array on an even address.** The NVM scanner reads 16-bit words, and XC8 put a large
-  plain const array at an odd byte address (0xFCB7), which the scanner would misread. A `__section()` object gets
-  its own psect with `reloc=2`. XC8 ignores `__attribute__((aligned(2)))` there.
-- **`--autoload` uses `__at(ADDR)` instead.** XC8 keeps an absolute const object even when nothing references it
-  (checked at `-O0` to `-O3` and `-Os`). The 8 zero words that end the start-up image are its last elements.
-- `clb_output_mappings.h` declares it:
-  ```c
-  extern const uint16_t start_clb_config[418];        /* [426] with --autoload */
-  #define end_clb_config (start_clb_config[CLB_CONFIG_WORDS])   /* the word just past the bitstream */
-  #define CLB_CONFIG_WORDS 418
-  #define CLB_CONFIG_SIZE 836                          /* bytes */
-  ```
-
-**PIC16: a function that is never called.** Its body is the bitstream:
-```c
-#define CLB_STR_(x) #x
-#define CLB_DW(w)   asm("DW " CLB_STR_(w))
-
-/* NOT EXECUTABLE CODE. NEVER CALL start_clb_config(). ... (a boxed comment in the file) */
-void start_clb_config(void)          /* with --autoload ADDR: __at(ADDR), and 8 CLB_DW(0x0000) after _end_ */
-{
-    CLB_DW(0x03E1); CLB_DW(0x3C1F); ...
-    asm("GLOBAL _end_clb_config");
-    asm("_end_clb_config:");
-}
-asm("FNROOT _start_clb_config");
-```
-- **It isn't code.** It's only a container that lets the bitstream live in a `.c` file instead of an assembler file.
-  The words are CLB configuration data. Both the definition and the header's declaration carry a comment saying so.
-- The labels are the same as in `bitstream.S` (`_start_<sym>` / `_end_<sym>`).
-- `clb_output_mappings.h` declares them:
-  ```c
-  extern void start_clb_config(void);   /* NOT EXECUTABLE CODE: ... never call it */
-  extern uint16_t end_clb_config;
-  #define CLB_CONFIG_WORDS 102          /* or 108 on the PIC16F132xx */
-  #define CLB_CONFIG_SIZE 102           /* words */
-  ```
-
-**Why the PIC16 needs the function form** (checked with XC8 v4.00 on the PIC16F13145 and PIC16F13276):
-- **No `const` array:** on the PIC16, XC8 stores it as `RETLW` instructions (one byte per 14-bit word), which the
-  CLB loader cannot use.
-- **`FNROOT`:** XC8 drops a function that is never called, even when its address is taken. Its address then
-  silently becomes 0, and only warning 520 says so. `__attribute__((used))` does not prevent that; the `asm`
-  reference does.
-- **No `naked`:** XC8 accepts `__attribute__((naked))` but ignores it and still appends a `RETURN`. That word sits
-  after `_end_<sym>` and is not part of the bitstream.
-- **Never call the function.** A call, even behind a condition that is never true, made XC8 hang on the PIC16.
-- **No psect:** the linker places the function at any address. The PIC16 loader needs no alignment, because it
-  writes the full word address. Only `--autoload` needs a 256-aligned address, and it uses `__at(ADDR)`. (The Q35
-  loader also takes any address, but it must be even: hence `__section()` on the array.)
-
-**Board results for the C form:**
-- **Q35 array form** (2026-11-27): the BMC loopback, 12/12 frames, from the array at 0x4FBC; `--autoload 0xFB00`,
-  the counter advances about 120 per 20 ms; the MPLAB X button example `pic18f56q35-button-load`, LED0 follows SW0.
-- **PIC16 function form** (2026-11-27): the PIC16F13145 quadrature decoder, 24 runs with 0 silent errors (exact to
-  130 ns); `--autoload 0x3F00` on the PIC16F13276, loaded at reset (CLBSWOUT advancing about 104 per 20 ms; the
-  control run with `CLBSU = OFF` stays at 0).
-- Earlier forms passed too: the 2026-11-26 file-scope `asm` form (PIC16F13145 quadrature decoder, Q35 BMC loopback
-  11/11 and 9/9 frames) and the function form on the Q35 (10/10 frames at the unaligned address 0xFB5A).
-
-### 2.9 Automatic CLB configuration at start-up: `--autoload ADDR`
+### 2.8 Automatic CLB configuration at start-up: `--autoload ADDR`
 
 The PIC18-Q35 and the PIC16F132xx can load the CLB by themselves at reset, before any code runs. The PIC16F131xx
 cannot, and `--autoload` refuses it.
@@ -434,7 +332,7 @@ through building one from an empty MPLAB X project.
 - The build also adds `CLB_AUTOLOAD_ADDR` and `CLB_AUTOLOAD_CLBSA` to `clb_output_mappings.h`, with the configuration
   lines to use.
 - **It writes 8 zero words straight after `_end_<sym>`**, in the same object, so the linker can't put anything else
-  there. They end the start-up image: see "Why the zero words" below. They aren't part of the bitstream:
+  there. They end the start-up image (why: [REFERENCE.md](REFERENCE.md#why-the-zero-words)). They aren't part of the bitstream:
   `_end_<sym>`, `<SYM>_WORDS` and `<SYM>_SIZE` still count only the bitstream words.
 
 Suggested addresses, the top of program memory but clear of the Storage Area Flash:
@@ -459,28 +357,7 @@ The firmware then **does not load the bitstream**: no `CLB_Load` / `CLB16_Start`
 Executes Code" mode. The mode with `CPUHALT = ON`, where the CPU never runs, is not supported. A complete autoload
 project, from an empty MPLAB X project to a programmed board, is in
 [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).
-
-**Why the zero words.** The start-up state machine loads "the CLB, along with any other (user-defined) peripherals"
-(the datasheets; `CPUHALT` calls it the "CLB/Special Function Register (SFR) image"). So it doesn't stop at the end of
-the bitstream: it reads the words after it as more of the image. On the PIC16F13276 that broke a real build:
-- When the linker put string constants straight after the bitstream, or that space was erased flash, **the firmware
-  never started**.
-- Zero words there fixed it every time.
-- Earlier builds had worked only because the next bitstream in flash happened to start with zero words.
-- The pass/fail pattern for individual words depends on more than one word, so the image format isn't known. Zeros
-  end it.
-
-The PIC18F56Q35 started normally with erased flash or junk in those 16 bytes, so it doesn't seem to need them. The
-zero words are written on both chips anyway, and they do no harm there. Details: `src\openclb\autoload.py`.
-
-Tested on the boards (2026-11-27) with an 8-bit counter on the software outputs; the firmware only sets the clock and
-enables the CLB:
-- **PIC18F56Q35** at 0xFB00, `.S` and `.c`, with the zero words: the counter advances about 120 counts per 20 ms on
-  LFINTOSC. Erased flash or junk in place of the zero words makes no difference.
-- **PIC16F13276** at word 0x3F00, `.c` and `.S`, with the zero words: about 104 counts per 20 ms. This includes a
-  build where string constants follow straight after the zero words. Without the zero words the same build never
-  starts.
-- **Control:** the same firmware with `CLBSU = OFF` reads 0, as expected, since nothing loads the CLB.
+Why the zero words, and the board tests: [REFERENCE.md](REFERENCE.md#loading-at-start-up).
 
 ## 3. Command reference
 
@@ -527,10 +404,10 @@ Synthesizer. A `.clb` file names its device, so `--device` is optional for it; i
 |---|---|---|
 | `-d`, `--device DEVICE` | from a `.clb` file; else required | MPLAB device or family name, any case, with or without `PIC`: `PIC18F56Q35` (any `18F…Q35`), `PIC16F13145` (any `16F131xx`), `PIC16F13276` (any `16F132xx`), or a family name from `openclb devices` |
 | `-o`, `--out OUT` | `clb-out` next to the first input | output folder, created if needed |
-| `--format c\|S` | `c` (since 0.1.5) | `c`: `bitstream.c`, a C file for XC8 (2.3, 2.8). `S`: `bitstream.S`, the MCC-style assembler file. A build removes the other format's file if openclb wrote it |
+| `--format c\|S` | `c` (since 0.1.5) | `c`: `bitstream.c`, a C file for XC8 (2.3; layout in [REFERENCE.md](REFERENCE.md#what-bitstreamc-contains)). `S`: `bitstream.S`, the MCC-style assembler file. A build removes the other format's file if openclb wrote it |
 | `--symbol SYM` | `clb_config` | name stem of the bitstream: `start_SYM` / `end_SYM` in C (`_start_SYM` / `_end_SYM` in assembler), and `SYM_WORDS` / `SYM_SIZE` (upper case) in the header. Give each bitstream its own to link several into one firmware |
 | `--top TOP` | `main` (or the `.clb` file's) | top module |
-| `--autoload ADDR` | off | PIC18-Q35 and PIC16F132xx: place the bitstream at ADDR for start-up configuration, followed by 8 zero words (2.9). ADDR is a multiple of 0x100: bytes on the PIC18, words on the PIC16. Decimal or `0x` hex |
+| `--autoload ADDR` | off | PIC18-Q35 and PIC16F132xx: place the bitstream at ADDR for start-up configuration, followed by 8 zero words (2.8). ADDR is a multiple of 0x100: bytes on the PIC18, words on the PIC16. Decimal or `0x` hex |
 | `--seed N` | 1 | placement seed. Different seeds give different, equally checked placements |
 | `--clkdiv N` | the design's `syscfg.clkdiv` attribute | PIC16 CLB clock divider: 1, 2, 4, … 128. On the PIC18-Q35 the divider is set in firmware, and the option only prints a note |
 | `--fclb MHZ` | none | PIC16: the CLB clock source in MHz; warns when the estimated logic delay is too slow for it |
@@ -542,7 +419,7 @@ Synthesizer. A `.clb` file names its device, so `--device` is optional for it; i
 
 | File | When | Contents |
 |---|---|---|
-| `bitstream.c` | default | the bitstream as C (2.8) |
+| `bitstream.c` | default | the bitstream as C ([REFERENCE.md](REFERENCE.md#what-bitstreamc-contains)) |
 | `bitstream.S` | `--format S` | the bitstream as XC8 assembler, labels `_start_SYM` / `_end_SYM` as in MCC |
 | `clb_output_mappings.h` | always | where output enables and peripheral signals were placed, with the firmware line for each; with `bitstream.c` the declarations of `start_SYM` / `end_SYM`; with `--autoload` `CLB_AUTOLOAD_ADDR` / `CLB_AUTOLOAD_CLBSA` |
 | `out.fasm` | `--keep` | the result of place and route, one configuration setting per line; compare two to see whether a rebuild changed the placement |
