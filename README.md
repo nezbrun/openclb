@@ -136,6 +136,12 @@ How the C form works on each chip is in 2.7.
 
 ### 2.3 MPLAB X
 
+**For a complete walk-through from an empty MPLAB X project**, with the wizard, the Verilog, the commands, `main.c` and
+troubleshooting, see [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md)
+(the chip loads the CLB at reset) or
+[HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md) (the
+firmware loads it). The steps below are the short version, for adding openclb to an existing project.
+
 Tested with MPLAB X v6.35's build tools (`prjMakefilesGenerator` + `make`) and XC8 v4.00: the five button → CLB → LED
 projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 dice example.
 
@@ -393,7 +399,9 @@ call `CLB16_Start(CLB16_ADDR(start_<sym>), …)` early in `main()`, then set up 
 then the CLB does nothing, and the pins it will drive are still inputs, as after any reset. If the outside world must
 see a defined level from power-up, give those lines pull-up or pull-down resistors, or choose a PIC16F132xx or
 PIC18-Q35, where the CLB is configured before the first instruction runs. The `examples\mplabx\` folder therefore has
-only an explicit-load project for the PIC16F13145.
+only an explicit-load project for the PIC16F13145, and
+[HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md) walks
+through building one from an empty MPLAB X project.
 
 `openclb build ... --autoload ADDR` places the bitstream at exactly ADDR: in `bitstream.c` `__at(ADDR)` on the array
 (Q35) or on the function (PIC16), in `bitstream.S` an absolute psect with `ORG ADDR`.
@@ -424,7 +432,9 @@ setting made twice.
 The firmware then **does not load the bitstream**: no `CLB_Load` / `CLB16_Start`. It still sets the CLB clock
 (`CLBCLK`, or `CLB16_SetClock`), the PPS pins and the other CLB registers, and then sets the CLBCON enable bit
 (`CLBCONbits.CLBEN = 1`, or `CLB16_Enable()`). That is the datasheets' "Automatic Configuration on Start-Up and CPU
-Executes Code" mode. The mode with `CPUHALT = ON`, where the CPU never runs, is not supported.
+Executes Code" mode. The mode with `CPUHALT = ON`, where the CPU never runs, is not supported. A complete autoload
+project, from an empty MPLAB X project to a programmed board, is in
+[HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).
 
 **Why the zero words.** The start-up state machine loads "the CLB, along with any other (user-defined) peripherals"
 (the datasheets; `CPUHALT` calls it the "CLB/Special Function Register (SFR) image"). So it doesn't stop at the end of
