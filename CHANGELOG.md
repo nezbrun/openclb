@@ -3,7 +3,9 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.10 (2026-11-28)
+
+No change to openclb's code (the same as 0.1.9); documentation and the package description.
 
 ### Documentation
 - Tested building an MCC project's `.clb` in MPLAB X's pre-build step and VS Code's `user.cmake` (Microchip's
