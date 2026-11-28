@@ -2,11 +2,14 @@
 
 Offline Verilog → CLB bitstream for Microchip's Configurable Logic Block on:
 
-| Family | Devices | Bitstream |
-|---|---|---|
-| PIC18-Q35 | PIC18F56Q35 family | 418 words |
-| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words |
-| PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words |
+| Family | Devices | Bitstream | CLB loaded at start-up (`--autoload`) |
+|---|---|---|---|
+| PIC18-Q35 | PIC18F56Q35 family | 418 words | yes |
+| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **no**: the firmware loads it (see 2.8) |
+| PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words | yes |
+
+**Tested on Windows only** (Windows 11, x64). The Linux and macOS parts of the offline zip and the wheel are built for
+those systems but have never been run there, and neither has MPLAB X on them.
 
 openclb synthesizes with Yosys, which runs as WebAssembly (pip package `yowasp-yosys`). It then places, routes and
 assembles the bitstream, and writes it as a C file for XC8. Nothing else needs installing: no native Yosys, Node.js or
@@ -66,9 +69,11 @@ so everyone builds with the same version.
 
 **Offline zip** (any OS with Python). Unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It
 holds the openclb wheel and every dependency wheel, including wasmtime for Windows x64, Linux x64/arm64 and macOS
-x64/arm64, and pip runs with `--no-index`, so nothing is downloaded.
+x64/arm64, and pip runs with `--no-index`, so nothing is downloaded. Tested on Windows only: `install.sh` and the
+Linux and macOS wheels have not been tried.
 
-**Wheel.** `pip install openclb-0.1.5-py3-none-any.whl` fetches `yowasp-yosys` and its dependencies from PyPI.
+**Wheel.** `pip install openclb-0.1.5-py3-none-any.whl` fetches `yowasp-yosys` and its dependencies from PyPI. It is
+pure Python, so it should install anywhere Python and those dependencies do, but it has been tested on Windows only.
 
 The installer and the exe are not signed, so SmartScreen ("Windows protected your PC": choose More info, then Run
 anyway) or antivirus may warn the first time.
@@ -155,6 +160,27 @@ projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 
    folder for a copy in the project (`tools/openclb/openclb.exe`, or `../tools/openclb/openclb.exe` when the
    `.X` folder sits inside the project). Restart MPLAB X after changing PATH.
    If the design has an error, the step fails and stops the build, with openclb's message in the build output.
+
+**About the pre-build step**
+
+- **What it does.** MPLAB X runs the line before every build, in the `.X` folder (on Windows under `cmd.exe`), and
+  stops the build if it fails. MPLAB X doesn't know that `bitstream.c` comes from the Verilog, so the step runs every
+  time, not only when a `.v` file changed. That is cheap: a build takes a second or two, and openclb rewrites
+  `bitstream.c` and the header only when their content changes, so an unchanged design recompiles nothing.
+- **Paths** in the line are relative to the `.X` folder. Forward slashes work, also for the program itself
+  (`tools/openclb/openclb.exe`). Quote a path that contains spaces.
+- **You don't need it.** Without the step, run `openclb build` yourself after changing the Verilog and commit the
+  result; the project then builds on any machine, with or without openclb. With the step, every machine that builds
+  the project needs openclb.
+- **Every machine regenerates the bitstream.** The same openclb version and inputs always give the same bitstream,
+  but a different version can place the design differently, and so can a wheel install that picked up a newer Yosys
+  from PyPI (the installer, the portable zip and the offline zip pin it). Both placements pass openclb's simulation
+  check, but a design near its speed limit can pass on the chip with one and fail with the other (seen at 32 MHz on a
+  PIC16F13276). For a team, either copy the portable exe into the project and call it by its relative path, so
+  everyone uses the same version, or leave the step off and commit the generated files.
+- **Choose one place for the options.** The line must give the same `--device`, `--symbol`, `--autoload` and
+  `--format` as the files your firmware expects; a mismatch shows up as a compile or link error, or as a CLB that
+  doesn't load.
 
 **Tested** (2026-11-28, openclb 0.1.5 exe, MPLAB X v6.35's generated makefiles, which run the step under `cmd.exe`)
 on copies of `pic18f56q35-button-load` and `pic16f13276-button-autoload` (with `--autoload 0x3F00`):
@@ -360,6 +386,14 @@ asm("FNROOT _start_clb_config");
 
 The PIC18-Q35 and the PIC16F132xx can load the CLB by themselves at reset, before any code runs. The PIC16F131xx
 cannot, and `--autoload` refuses it.
+
+**PIC16F131xx (PIC16F13113 … PIC16F13145): no start-up loading.** These chips have no `CLBSU`, `CPUHALT` or `CLBSA`
+configuration bits, so there is no hardware loader to point at a bitstream. The firmware loads it instead, as in 2.5:
+call `CLB16_Start(CLB16_ADDR(start_<sym>), …)` early in `main()`, then set up the PPS pins and enable the CLB. Until
+then the CLB does nothing, and the pins it will drive are still inputs, as after any reset. If the outside world must
+see a defined level from power-up, give those lines pull-up or pull-down resistors, or choose a PIC16F132xx or
+PIC18-Q35, where the CLB is configured before the first instruction runs. The `examples\mplabx\` folder therefore has
+only an explicit-load project for the PIC16F13145.
 
 `openclb build ... --autoload ADDR` places the bitstream at exactly ADDR: in `bitstream.c` `__at(ADDR)` on the array
 (Q35) or on the function (PIC16), in `bitstream.S` an absolute psect with `ORG ADDR`.
