@@ -152,10 +152,23 @@ projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 
    It takes a second or two. When nothing changed, `bitstream.c` keeps its time stamp, so nothing is recompiled.
    If `openclb` is not on MPLAB X's PATH, give its full path, e.g.
    `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` (installer, per user), or a path relative to the `.X`
-   folder for a copy in the project (`../tools/openclb/openclb.exe`). Restart MPLAB X after changing PATH.
+   folder for a copy in the project (`tools/openclb/openclb.exe`, or `../tools/openclb/openclb.exe` when the
+   `.X` folder sits inside the project). Restart MPLAB X after changing PATH.
+   If the design has an error, the step fails and stops the build, with openclb's message in the build output.
 
-The pre-build step was tested on 2026-11-25 with `.S` output (openclb 0.1.0); the C form was tested in the example
-projects without a pre-build step.
+**Tested** (2026-11-28, openclb 0.1.5 exe, MPLAB X v6.35's generated makefiles, which run the step under `cmd.exe`)
+on copies of `pic18f56q35-button-load` and `pic16f13276-button-autoload` (with `--autoload 0x3F00`):
+- **openclb on PATH** (the 0.1.5 installer) and **the portable exe inside the project**
+  (`tools/openclb/openclb.exe build …`, with openclb not on PATH; forward slashes work) behave the same;
+- the first build, with no generated files, writes `bitstream.c` and the header identical to the committed ones;
+- a rebuild with nothing changed reports "(unchanged)" and compiles nothing;
+- editing `button.v` recompiles only `bitstream.c` and changes the hex; reverting gives the first hex again;
+- the PIC16F13276 autoload words land at word 0x3F00;
+- a Verilog error stops the build: make fails, the output shows Yosys's message with the line number, and the
+  previous hex is left alone.
+
+The IDE itself wasn't driven; its Build button runs these same makefiles. The step was first tested on 2026-11-25
+with `.S` output (openclb 0.1.0) on Microchip's dice example.
 
 ### 2.4 VS Code with the MPLAB extensions
 
