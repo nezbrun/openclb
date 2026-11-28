@@ -3,7 +3,19 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.5 (not released yet)
+
+### Changed
+- **`openclb build` writes `bitstream.c` by default.** `--format S` writes the MCC-style `bitstream.S`, the default up
+  to 0.1.4. Reasons: the project needs no assembler source, the header declares the bitstream with the right type,
+  and `--autoload` is plain C. The words in flash are the same; only where the linker puts them differs. A build that
+  relied on the old default now gets `bitstream.c` and removes the `bitstream.S` openclb wrote earlier: add
+  `--format S` to keep the assembler file.
+- `--symbol` help describes the C names (`start_<sym>`) rather than only the assembler labels.
+
+### Documentation
+- README reorganised: install, use in MPLAB X / VS Code projects, a command reference (synopsis, every option with
+  its default, files, exit status, examples), building from source, and where the internet is needed for each.
 
 ### Fixed
 - `openclb build --help`: `--format c` now says the PIC18-Q35 gets a word-aligned `const` array and only the PIC16 gets

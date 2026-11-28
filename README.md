@@ -9,84 +9,218 @@ Offline Verilog → CLB bitstream for Microchip's Configurable Logic Block on:
 | PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words |
 
 openclb synthesizes with Yosys, which runs as WebAssembly (pip package `yowasp-yosys`). It then places, routes and
-assembles the bitstream. Nothing else needs installing: no native Yosys, Node.js or Microchip tools.
+assembles the bitstream, and writes it as a C file for XC8. Nothing else needs installing: no native Yosys, Node.js or
+Microchip tools.
 
 openclb is built on a reverse-engineered description of the bitstream. It is not a Microchip product and Microchip does
 not support it. Every build checks its bitstream against the synthesized netlist in a simulator, but the simulator
-models are reverse-engineered too, so test designs on the hardware. MIT license (see LICENSE).
+models are reverse-engineered too, so test designs on the hardware. MIT license (see LICENSE). What changed in each
+version: [CHANGELOG.md](CHANGELOG.md).
 
-## Install
+**Contents**
+
+1. [Install openclb](#1-install-openclb)
+2. [Use openclb in your MPLAB X or VS Code project](#2-use-openclb-in-your-mplab-x-or-vs-code-project)
+3. [Command reference](#3-command-reference)
+4. [Build openclb from source](#4-build-openclb-from-source)
+5. [Regression commands (developers)](#5-regression-commands-developers)
+
+**Where the internet is needed**
+
+| Task | Internet? |
+|---|---|
+| Install from the Windows installer, the portable zip or the offline zip | No (only to download the file) |
+| Install from the wheel | Yes: pip fetches Yosys and the other dependencies from PyPI |
+| Use openclb (`build`, `drivers`, `devices`, `selftest`), in a terminal, MPLAB X or VS Code | **Never.** Yosys runs locally as WebAssembly; nothing is fetched or sent |
+| Build openclb from source | Yes, to fetch the build tools and the dependency wheels, except where noted in section 4 |
+
+## 1. Install openclb
 
 Download one of the install files from the
 [v0.1.4 release](https://github.com/nezbrun/openclb/releases/tag/v0.1.4) (all versions:
 [Releases](https://github.com/nezbrun/openclb/releases)):
 
-| File | Size | For |
-|---|---|---|
-| [openclb-0.1.4-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-py3-none-any.whl) | 120 KB | Python 3.9 or later, with internet |
-| [openclb-0.1.4-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-offline.zip) | 63 MB | Python 3.9 or later, no internet |
-| [openclb-0.1.4-win64-setup.exe](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64-setup.exe) | 25 MB | Windows x64, no Python needed: installer |
-| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64, no Python needed: portable |
+| File | Size | Needs | Internet when installing |
+|---|---|---|---|
+| [openclb-0.1.4-win64-setup.exe](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64-setup.exe) | 25 MB | Windows x64; no Python | No |
+| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64; no Python | No |
+| [openclb-0.1.4-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-offline.zip) | 63 MB | Python 3.9 or later (Windows, Linux, macOS) | No |
+| [openclb-0.1.4-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-py3-none-any.whl) | 120 KB | Python 3.9 or later | Yes (PyPI) |
 
-- Windows installer: run it. It installs for you only (no administrator rights, in
-  `%LOCALAPPDATA%\Programs\openclb`) or, if you choose, for all users (Program Files), and by default adds openclb to
-  your PATH. Restart MPLAB X and open terminals afterwards so they see the new PATH. Uninstall from Windows' Installed
-  apps; that takes the PATH entry out again. A newer installer replaces an older install in place. Silent install:
-  `openclb-0.1.4-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
-- Wheel (fetches Yosys from PyPI): `pip install openclb-0.1.4-py3-none-any.whl`
-- Offline zip: unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It holds every dependency
-  wheel, so nothing is downloaded. Python is still needed.
-- Windows portable zip: unzip it and put the `openclb-0.1.4-win64` folder on PATH (or call `openclb.exe` by its full
-  path). It holds the same files as the installer, and nothing is written outside the folder.
+> **Version note.** This README describes openclb 0.1.5, which is not released yet. The one difference that matters
+> here: 0.1.5 writes `bitstream.c` by default, while 0.1.4 writes `bitstream.S` unless you give `--format c`. Pass
+> `--format` explicitly if a project must build with both.
+
+**Windows installer** (recommended on Windows). Run it.
+- It installs for you only (no administrator rights, in `%LOCALAPPDATA%\Programs\openclb`) or, if you choose, for all
+  users (Program Files).
+- "Add openclb to the PATH" is ticked by default. Restart MPLAB X, VS Code and open terminals afterwards so they see
+  the new PATH.
+- Uninstall from Windows' Installed apps; that takes the PATH entry out again. A newer installer replaces an older
+  install in place.
+- Silent install: `openclb-0.1.4-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
+
+**Windows portable zip.** Unzip it to a folder without spaces (e.g. `C:\Tools\openclb`), then put the
+`openclb-0.1.4-win64` folder on PATH or call `openclb.exe` by its full path. It holds the same files as the installer
+and writes nothing outside its folder. For a team, you can copy the folder into the project (e.g. `tools\openclb\`),
+so everyone builds with the same version.
+
+**Offline zip** (any OS with Python). Unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It
+holds the openclb wheel and every dependency wheel, including wasmtime for Windows x64, Linux x64/arm64 and macOS
+x64/arm64, and pip runs with `--no-index`, so nothing is downloaded.
+
+**Wheel.** `pip install openclb-0.1.4-py3-none-any.whl` fetches `yowasp-yosys` and its dependencies from PyPI.
 
 The installer and the exe are not signed, so SmartScreen ("Windows protected your PC": choose More info, then Run
 anyway) or antivirus may warn the first time.
 
-To install from the source instead: `pip install .` in a clone of this repository.
+**Check the install:** `openclb selftest` builds one design per family and checks each in simulation (3/3 PASS).
+`openclb --version` prints the version.
 
-Then check the install: `openclb selftest`
+## 2. Use openclb in your MPLAB X or VS Code project
 
-What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+Nothing in this section needs the internet: openclb builds offline, and the MPLAB tools build the firmware as usual.
 
-## Use
+### 2.1 The idea
+
+Put your CLB design (Verilog) in a folder of the project, e.g. `clb\design.v`. openclb turns it into two files that
+you add to the project like any other source:
 
 ```
-openclb build clb\design.v --device PIC18F56Q35 -o clb      (also: several .v/.sv files, a folder, or one .clb file;
-                                                             --format c for bitstream.c instead of bitstream.S;
-                                                             --autoload ADDR for loading at start-up)
-openclb drivers --device PIC18F56Q35 -o clb                 (copies the C loader into clb\)
-openclb devices
+openclb build clb\design.v --device PIC18F56Q35 -o clb
+  -> clb\bitstream.c            the bitstream, as C (add it to Source Files)
+  -> clb\clb_output_mappings.h  declarations and placement notes (include it in your firmware)
+openclb drivers --device PIC18F56Q35 -o .
+  -> clb_loader.c / .h          the loader that copies the bitstream into the CLB (once per project)
 ```
 
-`build` writes only what the firmware needs to the output folder. A file whose content has not changed is left
-untouched, so incremental builds stay incremental:
+Your firmware includes the header and calls the loader (see 2.5). You can run `openclb build` by hand whenever the
+Verilog changes and commit the result, or let the project run it before every build (2.3, 2.4).
 
-| File | Contents |
-|---|---|
-| `bitstream.S` | the bitstream (labels `_start_clb_config` / `_end_clb_config` as in MCC; change them with `--symbol`) |
-| `bitstream.c` | instead of `bitstream.S` with `--format c`: the same bitstream as a C file (see below) |
-| `clb_output_mappings.h` | where output enables and peripheral signals were placed, and the firmware line for each; with `--format c` also the declarations of `start_<sym>` / `end_<sym>` |
+**Commit the generated files** either way. A different openclb version or `--seed` can place the design differently.
+Both placements are checked in simulation, but a design close to its timing limit can pass on the chip with one
+placement and fail with another (seen at 32 MHz on a PIC16F13276). Regenerate deliberately and retest on the board.
 
-The timing estimate (the worst-case logic delay and the maximum CLB clock, vendor-calibrated and measured) is printed
-on every build. With `--fclb MHz` it also warns when the clock is too fast.
+### 2.2 Why `bitstream.c` and not `bitstream.S`
 
-**`--keep` also writes the record files.** The firmware doesn't need them; they record and check a build:
+Since 0.1.5 `openclb build` writes **`bitstream.c` by default**. `--format S` writes `bitstream.S` instead, the
+assembler file that MCC's CLB module generates (the default up to 0.1.4). Both hold the same bitstream words.
 
-| File | Contents |
-|---|---|
-| `out.fasm` | the result of place and route, one configuration setting per line; compare two of them to see whether a rebuild changed the placement |
-| `bitstream.json` | the bitstream words in machine-readable form, for the simulator and the check tools |
-| `timing.txt` | the timing estimate that the build prints |
-| `synth.json`, `yosys.log` | Yosys's netlist and log |
+Why C is the default:
+- **No assembler source in the project.** XC8 C projects then need no assembler options or file rules. In MPLAB X
+  and in the VS Code extension's CMake build, `bitstream.c` is simply another C file.
+- **The declarations come from the header.** `clb_output_mappings.h` declares the bitstream with the right type
+  (`start_<sym>`, `end_<sym>`, `<SYM>_WORDS`, `<SYM>_SIZE`). With `.S` the firmware has to write its own
+  `extern uint32_t start_clb_config;`, and nothing checks that it matches.
+- **`--autoload` is plain C** (`__at(ADDR)`) instead of an absolute assembler psect.
+- **It is what the examples use**, and it has passed on all three chips (BMC loopback, quadrature decoder, autoload
+  and the button examples).
 
-Since 0.1.3, a build without `--keep` writes none of them. It also removes any left in the output folder by an
-earlier openclb build, because they would no longer match the bitstream. Only files it recognises as openclb's are
-removed; any other file of the same name is reported and left alone.
+The flash contents are the same words either way. Only where the linker places them differs, so a `.c` build's hex
+file is not byte-identical to a `.S` build's.
 
-For a `.clb` file from the MPLAB CLB Synthesizer, `--device` is optional because the file names its device. The
-clock divider is also taken from the file.
+When to use `--format S`:
+- a project made with MCC's CLB module, where `bitstream.S` replaces MCC's `clbBitstream.S`;
+- existing firmware that declares `extern uint32_t start_...;` / `extern uint16_t start_...;` itself (that declaration
+  is error 1098 against `bitstream.c`);
+- when the hex file must match an earlier `.S` build exactly.
 
-### Writing the Verilog
+Use one or the other, never both: they define the same labels. When an output folder switches format, `openclb build`
+deletes the other format's file, but only if openclb wrote it.
+
+How the C form works on each chip is in 2.7.
+
+### 2.3 MPLAB X
+
+Tested with MPLAB X v6.35's build tools (`prjMakefilesGenerator` + `make`) and XC8 v4.00: the five button → CLB → LED
+projects in `examples\mplabx\`, and a pre-build step on Microchip's PIC16F13145 dice example.
+
+1. **Generate the files once**, before opening the project, from the project's root folder:
+   ```
+   openclb build clb\design.v --device PIC16F13145 -o clb
+   openclb drivers --device PIC16F13145 -o .
+   ```
+   MPLAB X will not open a project that refers to a missing file.
+2. **Add them to the project:** `clb\bitstream.c` and the driver (`clb16.c` or `clb_loader.c`) to Source Files; the
+   headers to Header Files if you like. In your `main.c`: `#include "clb/clb_output_mappings.h"` and the driver header.
+3. **If the project was made with MCC's CLB module**, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c`
+   may stay for the build, but load the CLB with the openclb driver, not `CLB1_Initialize()`: see 2.5.
+4. **Optional: rebuild the bitstream on every build.** Project Properties → Building → tick *Execute this line before
+   build*. The command runs in the `.X` folder:
+   ```
+   openclb build ../clb/design.v --device PIC16F13145 -o ../clb
+   ```
+   It takes a second or two. When nothing changed, `bitstream.c` keeps its time stamp, so nothing is recompiled.
+   If `openclb` is not on MPLAB X's PATH, give its full path, e.g.
+   `C:\Users\<you>\AppData\Local\Programs\openclb\openclb.exe` (installer, per user), or a path relative to the `.X`
+   folder for a copy in the project (`../tools/openclb/openclb.exe`). Restart MPLAB X after changing PATH.
+
+The pre-build step was tested on 2026-11-25 with `.S` output (openclb 0.1.0); the C form was tested in the example
+projects without a pre-build step.
+
+### 2.4 VS Code with the MPLAB extensions
+
+Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 v4.00) on a PIC18F56Q35 project.
+
+1. Run `openclb build` and `openclb drivers` once, as in 2.3, then add `clb/bitstream.c` and the driver `.c` to the
+   project as ordinary source files.
+2. Optional, to rebuild the bitstream when the Verilog changes: create `user.cmake` next to the generated
+   `cmake/<project>/<configuration>/CMakeLists.txt`. The extension includes this file and never overwrites it:
+   ```cmake
+   # openclb: rebuild the CLB bitstream when the Verilog changes
+   find_program(OPENCLB openclb REQUIRED)
+   set(CLB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../clb")
+   cmake_path(NORMAL_PATH CLB_DIR)
+   file(GLOB CLB_SOURCES CONFIGURE_DEPENDS "${CLB_DIR}/*.v" "${CLB_DIR}/*.sv")
+   add_custom_command(
+       OUTPUT  "${CLB_DIR}/bitstream.c" "${CLB_DIR}/clb_output_mappings.h"
+       COMMAND "${OPENCLB}" build ${CLB_SOURCES} --device PIC18F56Q35 -o "${CLB_DIR}"
+       DEPENDS ${CLB_SOURCES}
+       COMMENT "openclb: Verilog -> CLB bitstream"
+       VERBATIM)
+   ```
+   `../../../clb` is the `clb` folder in the project root. If `openclb` is not on PATH, add
+   `HINTS "<folder of openclb.exe>"` to `find_program`. With `--format S`, the OUTPUT is `"${CLB_DIR}/bitstream.S"`.
+   Don't use `target_sources` for it: the extension randomises the target name, and XC8's rules wouldn't apply.
+
+The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is recompiled.
+This recipe was tested with `.S` output (2026-11-25); `.c` works the same way, as an ordinary C source.
+
+Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
+nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.
+
+### 2.5 Firmware
+
+Include the header, then load and enable the CLB with the openclb driver (`openclb drivers`):
+
+PIC18-Q35 (`clb_loader.c/.h`):
+```c
+#include "clb/clb_output_mappings.h"   // declares start_clb_config
+#include "clb_loader.h"
+CLB_Load((uint32_t)&start_clb_config, clbclk, NULL);    // loads; the CLB is left disabled
+/* PPS, interrupts ... */
+CLBCONbits.CLBEN = 1;
+```
+PIC16F131xx/132xx (`clb16.c/.h`):
+```c
+#include "clb/clb_output_mappings.h"
+#include "clb16.h"
+CLB16_Start(CLB16_ADDR(start_clb_config), CLB16_CLK_HFINTOSC);
+```
+With `--format S`, declare the label yourself instead of including the declaration: `extern uint32_t start_clb_config;`
+(PIC18) or `extern uint16_t start_clb_config;` (PIC16). The header's placement notes still apply.
+
+Use these loaders, not the one MCC generates.
+- MCC's `clb1.c` (`CLB1_Configure(&start_clb_config)`) links with an openclb `bitstream.S`. The dice example was built
+  that way and checked in simulation only.
+- But it doesn't load on the boards. The scan needs `CRCCON0.CRCEN = 1` and `CRCGO = 1`, and MCC's code runs it with
+  both off: in the dice project `CLB1_Initialize()` runs before `CRC_Initialize()`, which leaves CRCEN off anyway.
+- Nothing loads then, not even Microchip's own bitstreams. On the Q35, MCC's load sequence stalled.
+
+`clb_output_mappings.h` also lists where output enables and peripheral signals were placed, with the firmware line for
+each (e.g. `CLB16_SetOutputEnable(3, CLB16_OE_BLE(7));`).
+
+### 2.6 Writing the Verilog
 
 The top module (default `main`, set with `--top`) uses the CLB Synthesizer's port names. Inputs are
 `<SOURCE>_<sync|async|posedge|negedge>`, for example `CLBIN0PPS_sync` or `CLBSWIN3_sync` (PIC16), and
@@ -96,7 +230,8 @@ The top module (default `main`, set with `--top`) uses the CLB Synthesizer's por
 - PIC18-Q35: `CLBOUTL<n>_async`, `CLBOUTH<n>_sync`, `CLBSWOUTL<n>_sync` and `CLB_IRQ<n>`
 
 An input called `CLK` is the CLB clock. On the PIC16 the hardware counter is the `CLB_COUNTER` cell, and the clock
-divider is the attribute `(* syscfg.clkdiv.DIV4 *)` on the top module (or `--clkdiv 4`).
+divider is the attribute `(* syscfg.clkdiv.DIV4 *)` on the top module (or `--clkdiv 4`). On the PIC18-Q35 the
+divider is set in firmware (CLBCLK / CLBDIV), not in the bitstream.
 
 **Choosing an output's BLE yourself (PIC16, since 0.1.4):** put `(* clb_ble = N *)` on the output port. The BLE
 that drives that output is then BLE N.
@@ -123,35 +258,11 @@ placer's own choice in every position:
 - **PIC16F13145:** BLEs 7, 11, … 31, 3. The pin follows the enable in all 30 rounds, with 0 mismatches.
 - **PIC16F13276:** 0 mismatches, every round identical to the committed log.
 
-### Firmware
+### 2.7 What `bitstream.c` contains
 
-PIC18-Q35 (`openclb drivers` → `clb_loader.c/.h`):
-```c
-extern uint32_t start_clb_config;
-CLB_Load((uint32_t)&start_clb_config, clbclk, NULL);    // loads; the CLB is left disabled
-/* PPS, interrupts ... */
-CLBCONbits.CLBEN = 1;
-```
-PIC16F131xx/132xx (`openclb drivers` → `clb16.c/.h`):
-```c
-extern uint16_t start_clb_config;
-CLB16_Start(CLB16_ADDR(start_clb_config), CLB16_CLK_HFINTOSC);
-```
-Use these loaders, not the one MCC generates.
-- MCC's `clb1.c` (`CLB1_Configure(&start_clb_config)`) links with an openclb `bitstream.S`. The dice example was built
-  that way and checked in simulation only.
-- But it doesn't load on the boards. The scan needs `CRCCON0.CRCEN = 1` and `CRCGO = 1`, and MCC's code runs it with
-  both off: in the dice project `CLB1_Initialize()` runs before `CRC_Initialize()`, which leaves CRCEN off anyway.
-- Nothing loads then, not even Microchip's own bitstreams. On the Q35, MCC's load sequence stalled.
+The form depends on the chip (`--symbol` changes `<sym>`; the default is `clb_config`).
 
-### Without an assembler file: `--format c`
-
-`openclb build ... --format c` writes `bitstream.c` instead of `bitstream.S`, so the project needs no assembler
-source at all.
-
-**What the file contains** depends on the chip (`--symbol` changes `<sym>`; the default is `clb_config`).
-
-**PIC18-Q35: a `const` array** (2026-11-27, later).
+**PIC18-Q35: a `const` array.**
 ```c
 const uint16_t start_clb_config[418] __section("clb_config") = { 0x0040, 0x0040, ... };
 /* with --autoload ADDR: */
@@ -171,9 +282,8 @@ const uint16_t start_clb_config[426] __at(ADDR) = { ..., 0x0000, ... };   /* the
   #define CLB_CONFIG_WORDS 418
   #define CLB_CONFIG_SIZE 836                          /* bytes */
   ```
-- The loader call is unchanged: `CLB_Load((uint32_t)&start_clb_config, ...)`.
 
-**PIC16: a function that is never called** (2026-11-27). Its body is the bitstream:
+**PIC16: a function that is never called.** Its body is the bitstream:
 ```c
 #define CLB_STR_(x) #x
 #define CLB_DW(w)   asm("DW " CLB_STR_(w))
@@ -197,10 +307,6 @@ asm("FNROOT _start_clb_config");
   #define CLB_CONFIG_WORDS 102          /* or 108 on the PIC16F132xx */
   #define CLB_CONFIG_SIZE 102           /* words */
   ```
-- The loader call is unchanged: `CLB16_Start(CLB16_ADDR(start_clb_config), ...)`.
-
-On both chips, include the header and leave out your own `extern uint32_t start_...;` / `extern uint16_t start_...;`.
-XC8 rejects such a declaration against this file's definition: error 1098, "conflicting declarations".
 
 **Why the PIC16 needs the function form** (checked with XC8 v4.00 on the PIC16F13145 and PIC16F13276):
 - **No `const` array:** on the PIC16, XC8 stores it as `RETLW` instructions (one byte per 14-bit word), which the
@@ -215,56 +321,29 @@ XC8 rejects such a declaration against this file's definition: error 1098, "conf
   writes the full word address. Only `--autoload` needs a 256-aligned address, and it uses `__at(ADDR)`. (The Q35
   loader also takes any address, but it must be even: hence `__section()` on the array.)
 
-**Rules:**
-- Use `bitstream.c` or `bitstream.S`, never both: they define the same labels.
-- When the output folder switches format, `build` deletes the other format's file, but only if openclb wrote it.
-- `bitstream.S` and its `clb_output_mappings.h` are unchanged: firmware built from a `.S` keeps its own declarations.
+**Board results for the C form:**
+- **Q35 array form** (2026-11-27): the BMC loopback, 12/12 frames, from the array at 0x4FBC; `--autoload 0xFB00`,
+  the counter advances about 120 per 20 ms; the MPLAB X button example `pic18f56q35-button-load`, LED0 follows SW0.
+- **PIC16 function form** (2026-11-27): the PIC16F13145 quadrature decoder, 24 runs with 0 silent errors (exact to
+  130 ns); `--autoload 0x3F00` on the PIC16F13276, loaded at reset (CLBSWOUT advancing about 104 per 20 ms; the
+  control run with `CLBSU = OFF` stays at 0).
+- Earlier forms passed too: the 2026-11-26 file-scope `asm` form (PIC16F13145 quadrature decoder, Q35 BMC loopback
+  11/11 and 9/9 frames) and the function form on the Q35 (10/10 frames at the unaligned address 0xFB5A).
 
-**The hex file is not byte-identical to a `bitstream.S` build.** The words are the same, but the linker places the
-bitstream elsewhere. Board results:
-- **Q35 array form** (2026-11-27, later):
-  - the BMC loopback, 12/12 frames, from the array at 0x4FBC;
-  - `--autoload 0xFB00`: the counter advances about 120 per 20 ms;
-  - the MPLAB X button example `pic18f56q35-button-load`: LED0 follows SW0.
-- **Earlier forms:** the 2026-11-26 form (file-scope `asm` with the `.S` psect) passed the PIC16F13145 quadrature
-  decoder and the PIC18F56Q35 BMC loopback (11/11 and 9/9 frames).
-- **Function form** (2026-11-27; the Q35 has since moved to the array):
-  - the Q35 BMC loopback, 10/10 frames, with the bitstream at the unaligned address 0xFB5A;
-  - the PIC16F13145 quadrature decoder, 24 runs with 0 silent errors (exact to 130 ns), with the bitstream at word
-    0x167;
-  - `--autoload 0x3F00` on the PIC16F13276. `__at(0x3F00)` put the words at 0x3F00–0x3F6B and the zero words after
-    them, and the chip loaded them at reset, with CLBSWOUT advancing about 104 per 20 ms. In the control run
-    (`CLBSU = OFF`) it stays at 0.
-
-In the MPLAB X and VS Code recipes below, use `bitstream.c` in place of `bitstream.S`, and add `--format c` to the
-command.
-
-**Examples:** `examples\c-bitstreams\` has five designs (Q35, PIC16F13145, PIC16F13276, including an `--autoload`
-build), each with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
-See the README in that folder.
-
-**MPLAB X projects:** `examples\mplabx\` has five bare-metal MPLAB X projects (no MCC), in which the onboard button
-drives the onboard LED through the CLB, with a C bitstream:
-- PIC18F56Q35 and PIC16F13276: one autoload project and one explicit-load project each;
-- PIC16F13145: explicit load only, since it has no start-up loading.
-
-They build with MPLAB X's tools as they are, in the production and debug images, and all five pass on the boards
-(2026-11-27). A debug session in the IDE wasn't tried. `make_projects.py` regenerates them.
-
-### Automatic CLB configuration at start-up: `--autoload ADDR`
+### 2.8 Automatic CLB configuration at start-up: `--autoload ADDR`
 
 The PIC18-Q35 and the PIC16F132xx can load the CLB by themselves at reset, before any code runs. The PIC16F131xx
 cannot, and `--autoload` refuses it.
 
-`openclb build ... --autoload ADDR` places the bitstream at exactly ADDR: in `bitstream.S` an absolute psect with
-`ORG ADDR`, in `bitstream.c` `__at(ADDR)` on the array (Q35) or on the function (PIC16).
+`openclb build ... --autoload ADDR` places the bitstream at exactly ADDR: in `bitstream.c` `__at(ADDR)` on the array
+(Q35) or on the function (PIC16), in `bitstream.S` an absolute psect with `ORG ADDR`.
 - ADDR must be a multiple of 0x100, because the chip loads from `CLBSA × 256`.
 - It is a byte address on the PIC18 and a word address on the PIC16.
 - The build also adds `CLB_AUTOLOAD_ADDR` and `CLB_AUTOLOAD_CLBSA` to `clb_output_mappings.h`, with the configuration
   lines to use.
-- **It writes 8 zero words straight after `_end_<sym>`**, in the same psect or function, so the linker can't put
-  anything else there. They end the start-up image: see "Why the zero words" below. They aren't part of the
-  bitstream: `_end_<sym>`, `<SYM>_WORDS` and `<SYM>_SIZE` still count only the bitstream words.
+- **It writes 8 zero words straight after `_end_<sym>`**, in the same object, so the linker can't put anything else
+  there. They end the start-up image: see "Why the zero words" below. They aren't part of the bitstream:
+  `_end_<sym>`, `<SYM>_WORDS` and `<SYM>_SIZE` still count only the bitstream words.
 
 Suggested addresses, the top of program memory but clear of the Storage Area Flash:
 
@@ -309,72 +388,129 @@ enables the CLB:
   starts.
 - **Control:** the same firmware with `CLBSU = OFF` reads 0, as expected, since nothing loads the CLB.
 
-## MPLAB X
+### 2.9 Examples
 
-Tested with MPLAB X v6.35 and XC8 v4.00 on Microchip's PIC16F13145 dice example.
+- **`examples\mplabx\`**: five bare-metal MPLAB X projects (no MCC) in which the onboard button drives the onboard LED
+  through the CLB, with a C bitstream. PIC18F56Q35 and PIC16F13276: one autoload and one explicit-load project each;
+  PIC16F13145: explicit load only, since it has no start-up loading. They build with MPLAB X's tools as they are, in
+  the production and debug images, and all five pass on the boards (2026-11-27). A debug session in the IDE wasn't
+  tried. `make_projects.py` regenerates them.
+- **`examples\c-bitstreams\`**: five designs (Q35, PIC16F13145, PIC16F13276, including an `--autoload` build), each
+  with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
 
-1. Run `openclb build` once, so that `bitstream.S` exists. MPLAB X will not open a project that refers to a missing
-   file.
-2. Add `clb/bitstream.S` (and the driver `.c`, if you use it) to Source Files. If the project was made with MCC's
-   CLB module, remove MCC's `clbBitstream.S` from the project. MCC's `clb1.c` may stay for the build, but load the
-   CLB with the openclb driver (`openclb drivers`), not `CLB1_Initialize()`: see "Firmware" above.
-3. Project Properties → Building → tick *Execute this line before build*. The command runs in the `.X` folder:
-   ```
-   openclb build ../clb/design.v --device PIC16F13145 -o ../clb
-   ```
-   If `openclb` is not on PATH for MPLAB X, give its full path, e.g.
-   `C:\Users\<you>\AppData\Local\Programs\Python\Python312\Scripts\openclb.exe`.
+## 3. Command reference
 
-The command runs on every build. It takes a second or two, and when nothing changed `bitstream.S` keeps its time
-stamp, so nothing is reassembled.
-
-## VS Code with the MPLAB extensions
-
-Tested with the MPLAB extensions' CMake/Ninja build (CMake 4.5, Ninja 1.13, XC8 v4.00) on a PIC18F56Q35 project.
-
-1. Run `openclb build` once, then add `clb/bitstream.S` (and the driver `.c`) to the project as ordinary source files.
-   That way XC8's assembler rules and options apply to them.
-2. Create `user.cmake` next to the generated `cmake/<project>/<configuration>/CMakeLists.txt`. The extension includes
-   this file and never overwrites it:
-   ```cmake
-   # openclb: rebuild the CLB bitstream when the Verilog changes
-   find_program(OPENCLB openclb REQUIRED)
-   set(CLB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../clb")
-   cmake_path(NORMAL_PATH CLB_DIR)
-   file(GLOB CLB_SOURCES CONFIGURE_DEPENDS "${CLB_DIR}/*.v" "${CLB_DIR}/*.sv")
-   add_custom_command(
-       OUTPUT  "${CLB_DIR}/bitstream.S" "${CLB_DIR}/clb_output_mappings.h"
-       COMMAND "${OPENCLB}" build ${CLB_SOURCES} --device PIC18F56Q35 -o "${CLB_DIR}"
-       DEPENDS ${CLB_SOURCES}
-       COMMENT "openclb: Verilog -> CLB bitstream"
-       VERBATIM)
-   ```
-   `../../../clb` is the `clb` folder in the project root. If `openclb` is not on PATH, add
-   `HINTS "<folder of openclb.exe>"` to `find_program`.
-   With `--format c`, the OUTPUT is `"${CLB_DIR}/bitstream.c"`, and `bitstream.c` is the project source.
-
-The bitstream is rebuilt only when a `.v` file changes. If the new bitstream is identical, nothing is reassembled.
-
-Windows has a 260-character path limit. XC8 fails with *"unable to redirect stdout"* when the project folder is
-nested so deeply that its object paths go past it. This affects any XC8 project, not only openclb.
-
-## Building openclb itself
+No command needs the internet.
 
 ```
-pip install -e .                  (needs setuptools; add --no-build-isolation without internet)
-python tools/build_dist.py        dist/openclb-<ver>-py3-none-any.whl and dist/openclb-<ver>-offline.zip
-python tools/build_exe.py         dist/openclb-<ver>-win64.zip (needs pyinstaller)
-python tools/build_installer.py   dist/openclb-<ver>-win64-setup.exe from that zip (needs Inno Setup 6)
+NAME
+    openclb - offline Verilog to CLB bitstream for PIC18-Q35 and PIC16F131xx/132xx
+
+SYNOPSIS
+    openclb build INPUT... [-d DEVICE] [-o OUT] [--format c|S] [--symbol SYM] [--top TOP]
+                  [--autoload ADDR] [--seed N] [--clkdiv N] [--fclb MHZ] [--keep]
+    openclb drivers -d DEVICE [-o OUT]
+    openclb devices
+    openclb selftest
+    openclb --version
+    openclb [COMMAND] -h | --help
 ```
-The installer script is `tools/installer/openclb.iss`. Keep its `AppId`: that is how a newer installer finds the older
-install. `dist/` is not kept in git. To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`,
-add its section to `CHANGELOG.md`, rebuild `dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the four files.
-Update the version and links in "Install" above.
+
+**DESCRIPTION**
+
+`openclb build` synthesizes the design with Yosys (WebAssembly, bundled), places and routes it, assembles the
+bitstream, checks the bitstream against the synthesized netlist in a simulator for 5000 cycles, prints a summary, the
+placement notes and the timing estimate, and writes the output files. A file whose content has not changed is left
+untouched, so incremental builds stay incremental.
+
+**INPUT**
+
+One or more `.v` / `.sv` files, a folder (all `.v` / `.sv` files in it), or a single `.clb` file from the MPLAB CLB
+Synthesizer. A `.clb` file names its device, so `--device` is optional for it; its clock divider is used too.
+
+**COMMANDS**
+
+| Command | What it does |
+|---|---|
+| `build` | Verilog or `.clb` → `bitstream.c` (or `.S`) and `clb_output_mappings.h` |
+| `drivers` | copies the device's C loader into OUT: `clb_loader.c/.h` (PIC18-Q35) or `clb16.c/.h` (PIC16) |
+| `devices` | lists the supported families |
+| `selftest` | builds a small design for each family and checks it in simulation; prints PASS/FAIL per family |
+
+**OPTIONS for `build`**
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-d`, `--device DEVICE` | from a `.clb` file; else required | MPLAB device or family name, any case, with or without `PIC`: `PIC18F56Q35` (any `18F…Q35`), `PIC16F13145` (any `16F131xx`), `PIC16F13276` (any `16F132xx`), or a family name from `openclb devices` |
+| `-o`, `--out OUT` | `clb-out` next to the first input | output folder, created if needed |
+| `--format c\|S` | `c` (since 0.1.5) | `c`: `bitstream.c`, a C file for XC8 (2.2, 2.7). `S`: `bitstream.S`, the MCC-style assembler file. A build removes the other format's file if openclb wrote it |
+| `--symbol SYM` | `clb_config` | name stem of the bitstream: `start_SYM` / `end_SYM` in C (`_start_SYM` / `_end_SYM` in assembler), and `SYM_WORDS` / `SYM_SIZE` (upper case) in the header. Give each bitstream its own to link several into one firmware |
+| `--top TOP` | `main` (or the `.clb` file's) | top module |
+| `--autoload ADDR` | off | PIC18-Q35 and PIC16F132xx: place the bitstream at ADDR for start-up configuration, followed by 8 zero words (2.8). ADDR is a multiple of 0x100: bytes on the PIC18, words on the PIC16. Decimal or `0x` hex |
+| `--seed N` | 1 | placement seed. Different seeds give different, equally checked placements |
+| `--clkdiv N` | the design's `syscfg.clkdiv` attribute | PIC16 CLB clock divider: 1, 2, 4, … 128. On the PIC18-Q35 the divider is set in firmware, and the option only prints a note |
+| `--fclb MHZ` | none | PIC16: the CLB clock source in MHz; warns when the estimated logic delay is too slow for it |
+| `--keep` | off | also write the record files (below). Without it, record files left by an earlier openclb build are removed |
+
+**OPTIONS for `drivers`:** `-d DEVICE` (required), `-o OUT` (default: the current folder).
+
+**FILES** written by `build` to OUT:
+
+| File | When | Contents |
+|---|---|---|
+| `bitstream.c` | default | the bitstream as C (2.7) |
+| `bitstream.S` | `--format S` | the bitstream as XC8 assembler, labels `_start_SYM` / `_end_SYM` as in MCC |
+| `clb_output_mappings.h` | always | where output enables and peripheral signals were placed, with the firmware line for each; with `bitstream.c` the declarations of `start_SYM` / `end_SYM`; with `--autoload` `CLB_AUTOLOAD_ADDR` / `CLB_AUTOLOAD_CLBSA` |
+| `out.fasm` | `--keep` | the result of place and route, one configuration setting per line; compare two to see whether a rebuild changed the placement |
+| `bitstream.json` | `--keep` | the bitstream words in machine-readable form, for the simulator and the check tools |
+| `timing.txt` | `--keep` | the timing estimate that the build prints |
+| `synth.json`, `yosys.log` | `--keep` | Yosys's netlist and log |
+
+A build without `--keep` removes those record files only if it recognises them as openclb's; any other file of the
+same name is reported and left alone.
+
+**EXIT STATUS:** 0 success; 1 a design error, a failed self-check, a Yosys error, a missing file or a failed
+`selftest`; 2 a command-line error or no command.
+
+**EXAMPLES**
+```
+openclb build clb\design.v -d PIC18F56Q35 -o clb                       bitstream.c + header
+openclb build clb -d PIC16F13145 -o clb --symbol clb_quad --clkdiv 2   every .v in clb\, own symbol
+openclb build design.clb -o out                                        a CLB Synthesizer project
+openclb build clb\auto.v -d PIC16F13276 -o clb --autoload 0x3F00       loaded by the chip at reset
+openclb build clb\design.v -d PIC18F56Q35 -o clb --format S            MCC-style bitstream.S
+openclb drivers -d PIC16F13276 -o .                                    clb16.c / clb16.h
+```
+
+## 4. Build openclb from source
+
+For working on openclb itself or making the release files. Run from a clone of this repository with Python 3.9 or
+later.
+
+| Step | Command | Writes | Internet? |
+|---|---|---|---|
+| Development install | `pip install -e .` | an editable install: source changes take effect at once | Yes: fetches setuptools and the dependencies. Without internet: install the dependencies from the offline zip first, have setuptools and wheel installed, then `pip install --no-build-isolation --no-deps -e .` |
+| Wheel and offline zip | `python tools/build_dist.py` | `dist/openclb-<ver>-py3-none-any.whl`, `dist/openclb-<ver>-offline.zip` | Yes: downloads the pinned dependency wheels for every platform into `dist/wheels`. `--skip-download` reuses them and needs no internet |
+| Windows exe zip | `python tools/build_exe.py` | `dist/openclb-<ver>-win64.zip` | No, once PyInstaller is installed (`pip install pyinstaller` needs internet) |
+| Windows installer | `python tools/build_installer.py` | `dist/openclb-<ver>-win64-setup.exe`, from the exe zip | No, once Inno Setup 6 is installed (`winget install JRSoftware.InnoSetup` needs internet) |
+
+Notes:
+- `build_exe.py` takes `OPENCLB_EXE_WORK` for PyInstaller's work folder: put it outside OneDrive, whose sync can lock
+  it ("Access is denied").
+- The installer script is `tools/installer/openclb.iss`. Keep its `AppId`: that is how a newer installer finds the
+  older install. `build_installer.py` finds `ISCC.exe` on PATH, in the usual Inno Setup folders, or through `ISCC`.
+- `dist/` is not kept in git. The release files are attached to each GitHub release.
+
+To publish a version: set it in `pyproject.toml` and `src/openclb/__init__.py`, add its section to `CHANGELOG.md`,
+rebuild `dist/`, commit, tag `v<ver>` and push the tag, then create a release from the tag and attach the four files.
+Update the version and links in section 1. Publishing needs the internet.
 
 `tests/` holds the equivalence tests against the original JavaScript tools and the vendor samples. Those are not
 included in the package.
 
-## Regression commands
+## 5. Regression commands (developers)
+
+None of these needs the internet.
 
 `python -m openclb.regress <command>` runs the regressions of the original JavaScript tools (in `clb-re`) without
 Node.js. Each prints the same report as its JS original; only the timings differ. The commands read the vendor samples

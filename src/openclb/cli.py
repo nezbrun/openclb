@@ -1,7 +1,7 @@
 """openclb command line.
 
   openclb build <design.v ...|design.clb|dir> --device PIC18F56Q35 [-o OUTDIR] [--top main] [--symbol clb_config]
-                [--seed N] [--clkdiv N] [--fclb MHz] [--keep] [--format S|c] [--autoload ADDR]
+                [--seed N] [--clkdiv N] [--fclb MHz] [--keep] [--format c|S] [--autoload ADDR]
   openclb drivers --device PIC16F13145 [-o OUTDIR]
   openclb devices
   openclb selftest
@@ -180,7 +180,7 @@ AUTOLOAD_H = """/* Automatic CLB configuration at start-up (openclb build --auto
 
 
 def build_design(inputs, device=None, out_dir=None, top=None, symbol=None, seed=1, clkdiv=None, fclb=None, keep=False,
-                 log=print, fmt='S', autoload=None):
+                 log=print, fmt='c', autoload=None):
     """Verilog / .clb -> bitstream files in out_dir. Returns the build result; raises ClbError on a design error."""
     from .yosys import synthesize
     files, info, name = _gather(inputs)
@@ -324,7 +324,8 @@ def selftest(log=print):
             with open(os.path.join(d, 'main.v'), 'w', encoding='utf-8') as fh:
                 fh.write(text)
             try:
-                build_design([os.path.join(d, 'main.v')], device=dev, out_dir=os.path.join(d, 'out'), log=lambda *_: None)
+                build_design([os.path.join(d, 'main.v')], device=dev, out_dir=os.path.join(d, 'out'), log=lambda *_: None,
+                             fmt='S')   # counts the DW lines of bitstream.S
                 with open(os.path.join(d, 'out', 'bitstream.S'), encoding='utf-8') as fh:
                     n = sum(1 for l in fh if l.strip().startswith('DW'))
                 log(f'PASS {dev:12s} {n} words, bitstream matches the netlist in simulation')
@@ -341,24 +342,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog='openclb', description='Offline Verilog -> CLB bitstream for PIC18-Q35 and PIC16F131xx/132xx.')
     ap.add_argument('--version', action='version', version=f'openclb {__version__}')
     sp = ap.add_subparsers(dest='cmd', metavar='command')
-    b = sp.add_parser('build', help='Verilog or .clb -> bitstream.S (or .c) and clb_output_mappings.h '
+    b = sp.add_parser('build', help='Verilog or .clb -> bitstream.c (or .S) and clb_output_mappings.h '
                                     '(--keep: also bitstream.json, out.fasm, timing.txt, synth.json, yosys.log)')
     b.add_argument('inputs', nargs='+', help='.v/.sv files, a folder of them, or one .clb file from the CLB Synthesizer')
     b.add_argument('-d', '--device', help='e.g. PIC18F56Q35, PIC16F13145, PIC16F13276 (optional for a .clb file)')
     b.add_argument('-o', '--out', help='output folder (default: clb-out next to the first input)')
     b.add_argument('--top', help='top module (default main)')
-    b.add_argument('--symbol', help='label stem in bitstream.S (default clb_config: _start_clb_config, as MCC)')
+    b.add_argument('--symbol', help='label stem: start_<sym>/end_<sym> (default clb_config: start_clb_config, as MCC)')
     b.add_argument('--seed', type=int, default=1, help='placement seed (default 1)')
     b.add_argument('--clkdiv', type=int, choices=[1, 2, 4, 8, 16, 32, 64, 128], help='PIC16 clock divider (default: the design attribute)')
     b.add_argument('--fclb', type=float, help='PIC16: CLB clock source in MHz, to warn when the logic is too slow for it')
     b.add_argument('--keep', action='store_true',
                    help='also write the record files: bitstream.json, out.fasm, timing.txt, synth.json, yosys.log '
-                        '(by default only bitstream.S/.c and clb_output_mappings.h are written, and earlier openclb '
+                        '(by default only bitstream.c/.S and clb_output_mappings.h are written, and earlier openclb '
                         'record files in the output folder are removed)')
-    b.add_argument('--format', choices=['S', 'c'], default='S',
-                   help='S: bitstream.S (default); c: bitstream.c, so no .S file is needed: a word-aligned const '
-                        'array on the PIC18-Q35, XC8 inline asm in a never-called function on the PIC16 '
-                        '(clb_output_mappings.h then declares start_<sym>/end_<sym>)')
+    b.add_argument('--format', choices=['c', 'S'], default='c',
+                   help='c (default since 0.1.5): bitstream.c, so the project needs no assembler file: a word-aligned '
+                        'const array on the PIC18-Q35, XC8 inline asm in a never-called function on the PIC16 '
+                        '(clb_output_mappings.h declares start_<sym>/end_<sym>); S: bitstream.S, the MCC-style '
+                        'assembler file (the default up to 0.1.4)')
     b.add_argument('--autoload', type=lambda s: int(s, 0), metavar='ADDR',
                    help='PIC18-Q35 / PIC16F132xx: put the bitstream at ADDR (a multiple of 0x100; bytes on the PIC18, words '
                         'on the PIC16) for the automatic CLB configuration at start-up (CLBSU = ON, CLBSA = ADDR >> 8), '
