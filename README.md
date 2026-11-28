@@ -89,26 +89,38 @@ Nothing in this section needs the internet: openclb builds offline, and the MPLA
 
 ### 2.1 Start here
 
-New to openclb? Don't read this whole section first: start from a project that works, then come back to the rest as
-reference.
+New to openclb? Don't read this whole section first: pick your IDE below, start from a project that works, then come
+back to the rest as reference. Both IDEs build the same button → CLB → LED design with the same code.
 
-- **Make a new MPLAB X project, step by step,** from the New Project wizard to a programmed board:
-  - [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md): the
-    chip loads the CLB at reset (PIC18F56Q35, PIC16F13276);
-  - [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md):
-    the firmware loads it (all three chips, and the only way on the PIC16F13145).
-- **Make a new VS Code project (MPLAB extensions), step by step:** the same two cases,
-  [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md) and
-  [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md).
-- **Add openclb to a project you already have:**
-  [MPLAB X](examples/mplabx/HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md) or
-  [VS Code](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md).
-- **Or open a ready-made one:** `examples\mplabx\` has five bare-metal MPLAB X projects (no MCC) in which the onboard
-  button drives the onboard LED through the CLB, with a C bitstream. PIC18F56Q35 and PIC16F13276: one autoload and one
-  explicit-load project each; PIC16F13145: explicit load only, since it has no start-up loading. They build with
-  MPLAB X's tools as they are, in the production and debug images, and all five pass on the boards (2026-11-27). A
-  debug session in the IDE wasn't tried. Each runs openclb as a pre-build step, so editing `clbutton.v` and building
-  again is enough; building them therefore needs openclb on PATH. `make_projects.py` regenerates them.
+**Which loading method?** In an *autoload* project the chip loads the CLB by itself at reset (PIC18F56Q35,
+PIC16F13276). In a *manual-load* project the firmware loads it with the openclb driver at the start of `main()` (all
+three chips, and the only way on the PIC16F13145). If unsure, start with manual load.
+
+#### MPLAB X
+
+- **New project, step by step** (from the New Project wizard to a programmed board):
+  - [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md)
+  - [HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-MANUAL-LOAD.md)
+- **Existing project:** [HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md](examples/mplabx/HOWTO-MPLABX-ADD-TO-EXISTING-PROJECT.md)
+- **Ready-made projects:** `examples\mplabx\` has five bare-metal MPLAB X projects (no MCC), one per board and loading
+  method: autoload and manual load for the PIC18F56Q35 and the PIC16F13276, manual load for the PIC16F13145. Open the
+  `.X` folder and build. They build with MPLAB X's tools as they are, in the production and debug images, and all five
+  pass on the boards (2026-11-27); a debug session in the IDE wasn't tried. Each runs openclb as a pre-build step, so
+  editing `clb\button.v` and building again is enough; building them therefore needs openclb on PATH.
+  `make_projects.py` regenerates them.
+
+#### VS Code with the MPLAB extensions
+
+- **New project, step by step** (from the extension's New Project command to a programmed board):
+  - [HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-AUTOLOAD.md)
+  - [HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md](examples/vscode/HOWTO-VSCODE-CREATE-NEW-PROJECT-MANUAL-LOAD.md)
+- **Existing project:** [HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md](examples/vscode/HOWTO-VSCODE-ADD-TO-EXISTING-PROJECT.md)
+- **Ready-made projects:** none for VS Code. The guides take about the same time as opening one, and their code is that
+  of the MPLAB X examples, which pass on the boards. The `user.cmake` that rebuilds the bitstream was tested with the
+  extensions' CMake and Ninja; the extension's own screens weren't driven in testing.
+
+#### Either IDE
+
 - **More designs:** `examples\c-bitstreams\` has five (Q35, PIC16F13145, PIC16F13276, including an `--autoload` build),
   each with its Verilog source, its generated `bitstream.c` and, for the board-tested ones, the test firmware.
 
@@ -180,7 +192,7 @@ How the C form works on each chip: [REFERENCE.md](REFERENCE.md#what-bitstreamc-c
   It also explains the optional pre-build step, which reruns openclb on every build, and why a team should pin the
   openclb version if it uses one.
 
-In short: run `openclb build` (and, for explicit loading, `openclb drivers`) once, add `clbitstream.c` and the
+In short: run `openclb build` (and, for explicit loading, `openclb drivers`) once, add `clb\bitstream.c` and the
 driver's `.c` to Source Files, and `#include "clb/clb_output_mappings.h"` in your firmware (2.6).
 
 ### 2.5 VS Code with the MPLAB extensions
