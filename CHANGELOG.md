@@ -6,6 +6,11 @@ All notable changes to openclb. Install files for each version are attached to i
 ## Unreleased
 
 ### Documentation
+- `.clb` import mentioned where people look first: the README tagline, the package description, and the
+  add-to-existing guides (an MCC project's `.clb` can be built directly, also in the pre-build step / user.cmake).
+- README 3.7, "Importing a CLB Synthesizer `.clb` file": `.clb` files come only from Microchip's online tool (in a
+  browser or through MCC in MPLAB X / VS Code); how openclb builds them, device and clock-divider handling, limits,
+  the MCC note and the test results. Sections 1, 3.1 and 4 point to it.
 - README Install: restart MPLAB X and VS Code after installing, so they see openclb on PATH; the messages each shows
   until then.
 

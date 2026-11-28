@@ -1,7 +1,7 @@
 # openclb
 
 Offline Verilog → bitstream tool for the Configurable Logic Block (CLB) in Microchip's PIC18-Q35, PIC16F131xx and
-PIC16F132xx microcontrollers.
+PIC16F132xx microcontrollers. It also builds `.clb` design files made with Microchip's CLB Synthesizer (3.7).
 
 **Contents**
 
@@ -24,7 +24,9 @@ header for your firmware and a small driver that loads it into the CLB. It is a 
 and VS Code (MPLAB extensions) projects. Nothing else needs installing: no native Yosys, Node.js or Microchip tools.
 
 **You describe the CLB design in Verilog.** openclb has no schematic capture or other graphical editor. It also accepts
-a `.clb` project file from Microchip's online CLB Synthesizer, so a design drawn there can be built offline with openclb.
+a `.clb` design file, which only Microchip's online CLB Synthesizer makes (in a web browser, or through MCC's CLB
+module in MPLAB X or VS Code, which use the same online tool). A design drawn there can then be built offline with
+openclb (3.7).
 
 **Supported chips:**
 
@@ -53,6 +55,7 @@ those systems but have never been run there, and neither has MPLAB X on them.
 | Install from the Windows installer, the portable zip or the offline zip | No (only to download the file) |
 | Install from the wheel | Yes: pip fetches Yosys and the other dependencies from PyPI |
 | Use openclb (`build`, `drivers`, `devices`, `selftest`), in a terminal, MPLAB X or VS Code | **Never.** Yosys runs locally as WebAssembly; nothing is fetched or sent |
+| Make or edit a `.clb` design (optional; 3.7) | Yes, but that is Microchip's online CLB Synthesizer, not openclb: openclb then builds the `.clb` offline |
 | Build openclb from source | Yes, to fetch the build tools and the dependency wheels, except where noted in section 5 |
 
 ## 2. Install openclb
@@ -117,7 +120,7 @@ New to openclb? Don't read this whole section first: pick your IDE below, start 
 back to the rest as reference. Both IDEs build the same bare-metal (no MCC) button → CLB → LED design with the same code.
 
 **Designs are written in Verilog.** openclb has no schematic capture or other graphical editor: you describe the
-CLB logic in Verilog (3.5), or import a `.clb` file made in Microchip's online CLB Synthesizer.
+CLB logic in Verilog (3.5), or import a `.clb` file made with Microchip's online CLB Synthesizer (3.7).
 
 **Which loading method?** In an *autoload* project the chip loads the CLB by itself at reset (PIC18F56Q35,
 PIC16F13276). In a *manual-load* project the firmware loads it with the openclb driver at the start of `main()` (all
@@ -158,7 +161,8 @@ three chips, and the only way on the PIC16F13145). If unsure, start with manual 
 The rest of this section is reference:
 - 3.2 shows how the pieces fit together;
 - 3.4 and 3.5 cover the firmware and the Verilog;
-- 3.3 and 3.6 are background: why the output is C, and loading the CLB at start-up.
+- 3.3 and 3.6 are background: why the output is C, and loading the CLB at start-up;
+- 3.7 is for designs made with Microchip's CLB Synthesizer (`.clb` files).
 
 Deeper background (what `bitstream.c` holds and why, why the autoload needs zero words, why MCC's loader fails) and the
 test records are in [REFERENCE.md](REFERENCE.md).
@@ -352,6 +356,38 @@ project, from an empty MPLAB X project to a programmed board, is in
 [HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md](examples/mplabx/HOWTO-MPLABX-CREATE-NEW-PROJECT-AUTOLOAD.md).
 Why the zero words, and the board tests: [REFERENCE.md](REFERENCE.md#loading-at-start-up).
 
+### 3.7 Importing a CLB Synthesizer `.clb` file
+
+**Where `.clb` files come from.** A `.clb` file is the design file of Microchip's **CLB Synthesizer**, an online tool:
+nothing else makes one. You reach it either in a web browser or through **MCC's CLB module** in MPLAB X or VS Code,
+which opens the same online tool. Either way, drawing or editing a `.clb` design needs an internet connection. Once you
+have the file, openclb builds it offline, like any Verilog design. Microchip's MCC example projects ship their `.clb`
+file in the project, next to the bitstream MCC generated from it.
+
+**Building one:**
+```
+openclb build design.clb -o clb
+```
+- openclb converts the `.clb` to Verilog and then runs its normal flow. It does not use the bitstream Microchip's tool
+  made; it synthesizes, places and checks the design itself.
+- The converter reads format versions 2.0 and 1.0: schematic blocks (and, or, xor, nand, nor, xnor and not with up to
+  four inputs; `lut4`, `mux2`, `mux4`; the `dff`, `dffe`, `dffer` and `jkff` flip-flops; constants), sub-module sheets,
+  net labels and Verilog modules written in the tool, with the tool's port names and their sync / edge / async
+  settings.
+- **Device:** the `.clb` names its device, so `-d` is optional. A `-d` for another family is an error. (One of
+  Microchip's own examples ships a `.clb` for the wrong chip.)
+- **Clock divider:** taken from the `.clb` when it is stored there. MCC often sets it instead; then give `--clkdiv` on
+  the PIC16 (on the PIC18-Q35 the divider is set in firmware anyway).
+- **Limits:** one `.clb` per build, not mixed with `.v` files. The converted Verilog is not written out.
+- **In an MCC project:** use openclb's output in place of MCC's `clbBitstream.S`, and load it with the openclb driver
+  (3.4), not MCC's `clb1.c`.
+
+**How well it works:** each probe design's `.clb` builds to the same behaviour as Microchip's own bitstream for it, in
+simulation (36/36, 55/55 and 68/68 designs for the three chip families). Microchip's MCC example projects: PIC18-Q35
+14/14, PIC16F13145 18/19, PIC16F13276 19/21; the three failures are faults in Microchip's files (a project holding a
+second design its bitstream wasn't built from, and an LFSR bitstream built from another sub-module than the saved
+`.clb` uses). openclb's builds of those example designs pass on the boards: 28/28, 38/38 and 42/42 bitstreams.
+
 ## 4. Command reference
 
 No command needs the internet.
@@ -379,8 +415,8 @@ untouched, so incremental builds stay incremental.
 
 **INPUT**
 
-One or more `.v` / `.sv` files, a folder (all `.v` / `.sv` files in it), or a single `.clb` file from the MPLAB CLB
-Synthesizer. A `.clb` file names its device, so `--device` is optional for it; its clock divider is used too.
+One or more `.v` / `.sv` files, a folder (all `.v` / `.sv` files in it), or a single `.clb` file from Microchip's
+online CLB Synthesizer (3.7). A `.clb` file names its device, so `--device` is optional for it; its clock divider is used too.
 
 **COMMANDS**
 

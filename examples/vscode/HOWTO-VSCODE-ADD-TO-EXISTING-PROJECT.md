@@ -19,6 +19,12 @@ Nothing here needs the internet. The commands assume the Verilog is in a `clb` f
    openclb build clb\design.v --device PIC18F56Q35 -o clb
    openclb drivers --device PIC18F56Q35 -o .
    ```
+
+   **Already have a design from MCC's CLB module?** The MCC project holds its `.clb` design file, made with Microchip's
+   online CLB Synthesizer. You can build that instead of writing Verilog: `openclb build path\to\design.clb -o clb`
+   (the device comes from the file; see [README 3.7](../../README.md#37-importing-a-clb-synthesizer-clb-file)). In
+   `user.cmake` (step 3), set `CLB_SOURCES` to that file instead of the `file(GLOB ...)` line. To change such a design
+   later, edit it in Microchip's tool and rebuild.
 2. **Make sure the project includes them.** A project made by the MPLAB extension usually includes every file in its
    folder: `.vscode/<project>.mplab.json` has `"include": "**/*"` in its `fileSets`. Then `clb/bitstream.c` and the
    driver's `.c` are built without further steps. If your project lists its files one by one instead, add
