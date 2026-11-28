@@ -3,6 +3,12 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+### Documentation
+- README Install: restart MPLAB X and VS Code after installing, so they see openclb on PATH; the messages each shows
+  until then.
+
 ## 0.1.9 (2026-11-28)
 
 ### Changed

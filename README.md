@@ -81,9 +81,9 @@ Download one of the install files from the
 - Silent install: `openclb-0.1.9-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
 
 **Windows portable zip.** Unzip it to a folder without spaces (e.g. `C:\Tools\openclb`), then put the
-`openclb-0.1.9-win64` folder on PATH or call `openclb.exe` by its full path. It holds the same files as the installer
-and writes nothing outside its folder. For a team, you can copy the folder into the project (e.g. `tools\openclb\`),
-so everyone builds with the same version.
+`openclb-0.1.9-win64` folder on PATH (then restart MPLAB X and VS Code, see below) or call `openclb.exe` by its
+full path. It holds the same files as the installer and writes nothing outside its folder. For a team, you can copy
+the folder into the project (e.g. `tools\openclb\`), so everyone builds with the same version.
 
 **Offline zip** (any OS with Python). Unzip it, then run `install.bat` (Windows) or `install.sh` (Linux, macOS). It
 holds the openclb wheel and every dependency wheel, including wasmtime for Windows x64, Linux x64/arm64 and macOS
@@ -95,6 +95,14 @@ pure Python, so it should install anywhere Python and those dependencies do, but
 
 The installer and the exe are not signed, so SmartScreen ("Windows protected your PC": choose More info, then Run
 anyway) or antivirus may warn the first time.
+
+**Restart MPLAB X and VS Code after installing.** Programs read PATH only when they start, so MPLAB X, VS Code
+(including its terminals) and any command windows that were already open won't find `openclb` until you close and
+reopen them. This applies to every install that puts openclb on PATH: the installer, the portable zip once its folder
+is on PATH, and the offline zip or wheel when Python's `Scripts` folder was added to PATH. Until then:
+- MPLAB X's pre-build step stops with `process_begin: CreateProcess(NULL, openclb build …) failed`;
+- the VS Code build stops with `Could not find OPENCLB using the following names: openclb`;
+- a terminal says `'openclb' is not recognized as an internal or external command`.
 
 **Check the install:** `openclb selftest` builds one design per family and checks each in simulation (3/3 PASS).
 `openclb --version` prints the version.
