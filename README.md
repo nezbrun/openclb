@@ -2,11 +2,11 @@
 
 Offline Verilog → CLB bitstream for Microchip's Configurable Logic Block on:
 
-| Family | Devices | Bitstream | How the CLB is loaded |
-|---|---|---|---|
-| PIC18-Q35 | PIC18F56Q35 family | 418 words | manual load by the firmware, or optionally at start-up (`--autoload`) |
-| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **manual load only**: no start-up loading |
-| PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words | manual load by the firmware, or optionally at start-up (`--autoload`) |
+| Family | Devices | Bitstream | How the CLB is loaded | Hardware counter |
+|---|---|---|---|---|
+| PIC18-Q35 | PIC18F56Q35 family | 418 words | manual load by the firmware, or optionally at start-up (`--autoload`) | none |
+| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **manual load only**: no start-up loading | one, 3-bit (2.5) |
+| PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words | manual load by the firmware, or optionally at start-up (`--autoload`) | one, 3-bit (2.5) |
 
 Manual load works on every chip: the firmware loads the bitstream with the openclb driver (2.4). Loading the CLB at
 start-up, before any code runs, is an option on the PIC18-Q35 and the PIC16F132xx only; the PIC16F131xx (e.g. the
@@ -14,6 +14,10 @@ PIC16F13145) has no start-up loader (2.6).
 
 **Tested on Windows only** (Windows 11, x64). The Linux and macOS parts of the offline zip and the wheel are built for
 those systems but have never been run there, and neither has MPLAB X on them.
+
+**You describe the CLB design in Verilog.** openclb is a command-line tool with no schematic capture or other
+graphical editor. It also accepts a `.clb` project file from Microchip's online CLB Synthesizer, so a design drawn
+there can be built offline with openclb.
 
 openclb synthesizes with Yosys, which runs as WebAssembly (pip package `yowasp-yosys`). It then places, routes and
 assembles the bitstream, and writes it as a C file for XC8. Nothing else needs installing: no native Yosys, Node.js or
@@ -92,6 +96,9 @@ anyway) or antivirus may warn the first time.
 Nothing in this section needs the internet: openclb builds offline, and the MPLAB tools build the firmware as usual.
 
 ### 2.1 Start here
+
+**Designs are written in Verilog.** openclb has no schematic capture or other graphical editor: you describe the
+CLB logic in Verilog (2.5), or import a `.clb` file made in Microchip's online CLB Synthesizer.
 
 New to openclb? Don't read this whole section first: pick your IDE below, start from a project that works, then come
 back to the rest as reference. Both IDEs build the same bare-metal (no MCC) button → CLB → LED design with the same code.
@@ -218,16 +225,40 @@ each (e.g. `CLB16_SetOutputEnable(3, CLB16_OE_BLE(7));`).
 
 ### 2.5 Writing the Verilog
 
-The top module (default `main`, set with `--top`) uses the CLB Synthesizer's port names. Inputs are
-`<SOURCE>_<sync|async|posedge|negedge>`, for example `CLBIN0PPS_sync` or `CLBSWIN3_sync` (PIC16), and
+The design is plain Verilog (`.v` or `.sv` files); there is no schematic entry. The top module (default `main`, set
+with `--top`) uses the CLB Synthesizer's port names. Inputs are `<SOURCE>_<sync|async|posedge|negedge>`, for example `CLBIN0PPS_sync` or `CLBSWIN3_sync` (PIC16), and
 `CLBINL0_sync` or `TMR0_overflow_posedge` (PIC18-Q35). Outputs:
 
 - PIC16: `PPS_OUT<n>`, `PPS_OE<n>`, `CLB_IRQ<n>` and, on the PIC16F132xx, `CLBSWOUT<k>`
 - PIC18-Q35: `CLBOUTL<n>_async`, `CLBOUTH<n>_sync`, `CLBSWOUTL<n>_sync` and `CLB_IRQ<n>`
 
-An input called `CLK` is the CLB clock. On the PIC16 the hardware counter is the `CLB_COUNTER` cell, and the clock
-divider is the attribute `(* syscfg.clkdiv.DIV4 *)` on the top module (or `--clkdiv 4`). On the PIC18-Q35 the
-divider is set in firmware (CLBCLK / CLBDIV), not in the bitstream.
+An input called `CLK` is the CLB clock. On the PIC16 the clock divider is the attribute `(* syscfg.clkdiv.DIV4 *)` on
+the top module (or `--clkdiv 4`). On the PIC18-Q35 the divider is set in firmware (CLBCLK / CLBDIV), not in the
+bitstream.
+
+**Using the hardware counter (PIC16F131xx and PIC16F132xx only):** the PIC16 CLB has one 3-bit counter. Use it by
+instantiating the `CLB_COUNTER` primitive; openclb provides its declaration, so you don't write one.
+```verilog
+CLB_COUNTER cnt(.CLK(CLK), .STOP(stop), .RESET(reset),
+                .COUNT_IS_0(c0), /* ... */ .COUNT_IS_7(c7));   // connect only the COUNT_IS_n you need
+```
+- It counts 0 to 7 and wraps. `COUNT_IS_n` is 1 while the count equals n.
+- It is synchronous to the CLB clock. RESET wins over STOP; otherwise it counts up on every clock unless STOP is 1.
+  It starts at 0 after loading.
+- `STOP` and `RESET` can come from any signal: a pin input, logic or a constant (the placer adds a pass-through or
+  constant BLE where needed). Unconnected, they read 0.
+- At most one per design; a second one is an error. The PIC18-Q35 has no counter, and openclb rejects the cell there.
+- The BLEs read the `COUNT_IS` values through the CLB's eight counter selects, which the placer assigns for you.
+
+Example: a divide-by-8 prescaler in front of a 12-bit counter, e.g. for a slow LED blinker.
+```verilog
+CLB_COUNTER cnt(.CLK(CLK), .STOP(~run), .RESET(1'b0), .COUNT_IS_7(c7));   // c7 = 1 on every 8th clock
+reg [11:0] q = 0;
+always @(posedge CLK) if (c7 & run) q <= q + 1'b1;
+```
+Tested on both PIC16 boards: a single-step test compared the counter with the simulator clock by clock (including
+RESET winning over STOP), and a free-running counter design built this way runs exactly up to 32 MHz on the
+PIC16F13276. Paths through the counter are included in the timing estimate.
 
 **Choosing an output's BLE yourself (PIC16, since 0.1.4):** put `(* clb_ble = N *)` on the output port. The BLE
 that drives that output is then BLE N.

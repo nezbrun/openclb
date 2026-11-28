@@ -3,6 +3,14 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+### Documentation
+- README says plainly, at the top and in "Start here", that designs are written in Verilog: no schematic capture or
+  graphical editor (a `.clb` file from Microchip's CLB Synthesizer is also accepted).
+- README 2.5 explains the PIC16 hardware counter (`CLB_COUNTER`): ports, behaviour, limits, an example and how it was
+  tested; the device table has a "Hardware counter" column.
+
 ## 0.1.7 (2026-11-28)
 
 No change to openclb itself (the same code as 0.1.5 and 0.1.6); new example projects and documentation.
