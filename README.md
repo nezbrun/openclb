@@ -105,11 +105,11 @@ Nothing in this section needs the internet: openclb builds offline, and the MPLA
 
 ### 3.1 Start here
 
-**Designs are written in Verilog.** openclb has no schematic capture or other graphical editor: you describe the
-CLB logic in Verilog (3.5), or import a `.clb` file made in Microchip's online CLB Synthesizer.
-
 New to openclb? Don't read this whole section first: pick your IDE below, start from a project that works, then come
 back to the rest as reference. Both IDEs build the same bare-metal (no MCC) button → CLB → LED design with the same code.
+
+**Designs are written in Verilog.** openclb has no schematic capture or other graphical editor: you describe the
+CLB logic in Verilog (3.5), or import a `.clb` file made in Microchip's online CLB Synthesizer.
 
 **Which loading method?** In an *autoload* project the chip loads the CLB by itself at reset (PIC18F56Q35,
 PIC16F13276). In a *manual-load* project the firmware loads it with the openclb driver at the start of `main()` (all
