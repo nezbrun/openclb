@@ -133,7 +133,7 @@ openclb build clb/button.v -d PIC18F56Q35 -o clb --symbol clb_button --autoload 
 
 It must match step 3 exactly. When nothing has changed, it costs a second or two per build. A Verilog error stops the
 build with openclb's message in the Output window. Skip this step if you'd rather rerun step 3 by hand after editing
-`button.v`. For a team, read "About the pre-build step" in the [README](../../README.md#23-mplab-x) first.
+`button.v`. For a team, read "About the pre-build step" in the [README](../../README.md#24-mplab-x) first.
 
 ## 7. Build, program and check
 

@@ -83,7 +83,7 @@ bitstream anywhere, and the driver finds it through `start_clb_button`.
 
 `drivers` copies the loader into the `.X` folder: `clb_loader.c` / `clb_loader.h` for the PIC18F56Q35, `clb16.c` /
 `clb16.h` for the PIC16. You only need to do this once per project. Use this loader rather than the one MCC generates,
-which doesn't load on these boards (see the [README](../../README.md#25-firmware)).
+which doesn't load on these boards (see the [README](../../README.md#26-firmware)).
 
 ## 4. Add the files to the project
 
@@ -213,7 +213,7 @@ openclb build clb/button.v -d PIC16F13145 -o clb --symbol clb_button
 It must match step 3 exactly. Leave `drivers` out: the driver is copied once. When nothing has changed, the step
 costs a second or two per build. A Verilog error stops the build with openclb's message in the Output window. Skip
 this step if you'd rather rerun step 3 by hand after editing `button.v`. For a team, read "About the pre-build step"
-in the [README](../../README.md#23-mplab-x) first.
+in the [README](../../README.md#24-mplab-x) first.
 
 ## 7. Build, program and check
 
