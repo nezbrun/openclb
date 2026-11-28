@@ -1,6 +1,32 @@
 # openclb
 
-Offline Verilog → CLB bitstream for Microchip's Configurable Logic Block on:
+Offline Verilog → bitstream tool for the Configurable Logic Block (CLB) in Microchip's PIC18-Q35, PIC16F131xx and
+PIC16F132xx microcontrollers.
+
+**Contents**
+
+- [What is openclb](#what-is-openclb)
+1. [Install openclb](#1-install-openclb)
+2. [Use openclb in your MPLAB X or VS Code project](#2-use-openclb-in-your-mplab-x-or-vs-code-project)
+3. [Command reference](#3-command-reference)
+4. [Build openclb from source](#4-build-openclb-from-source)
+5. [Regression commands (developers)](#5-regression-commands-developers)
+
+Also: [REFERENCE.md](REFERENCE.md) (background and test records) and [CHANGELOG.md](CHANGELOG.md) (what changed in
+each version).
+
+## What is openclb
+
+openclb turns a CLB design written in Verilog into the bitstream that configures the CLB, without Microchip's online
+CLB Synthesizer and without an internet connection. It synthesizes the design with Yosys, which runs as WebAssembly
+(pip package `yowasp-yosys`), then places, routes and assembles the bitstream and writes it as a C file for XC8, with a
+header for your firmware and a small driver that loads it into the CLB. It is a command-line tool that fits into MPLAB X
+and VS Code (MPLAB extensions) projects. Nothing else needs installing: no native Yosys, Node.js or Microchip tools.
+
+**You describe the CLB design in Verilog.** openclb has no schematic capture or other graphical editor. It also accepts
+a `.clb` project file from Microchip's online CLB Synthesizer, so a design drawn there can be built offline with openclb.
+
+**Supported chips:**
 
 | Family | Devices | Bitstream | How the CLB is loaded | Hardware counter |
 |---|---|---|---|---|
@@ -12,33 +38,15 @@ Manual load works on every chip: the firmware loads the bitstream with the openc
 start-up, before any code runs, is an option on the PIC18-Q35 and the PIC16F132xx only; the PIC16F131xx (e.g. the
 PIC16F13145) has no start-up loader (2.6).
 
+**What it is not:** openclb is built on a reverse-engineered description of the bitstream. It is not a Microchip
+product and Microchip does not support it. Every build checks its bitstream against the synthesized netlist in a
+simulator, but the simulator models are reverse-engineered too, so test designs on the hardware. MIT license (see
+LICENSE).
+
 **Tested on Windows only** (Windows 11, x64). The Linux and macOS parts of the offline zip and the wheel are built for
 those systems but have never been run there, and neither has MPLAB X on them.
 
-**You describe the CLB design in Verilog.** openclb is a command-line tool with no schematic capture or other
-graphical editor. It also accepts a `.clb` project file from Microchip's online CLB Synthesizer, so a design drawn
-there can be built offline with openclb.
-
-openclb synthesizes with Yosys, which runs as WebAssembly (pip package `yowasp-yosys`). It then places, routes and
-assembles the bitstream, and writes it as a C file for XC8. Nothing else needs installing: no native Yosys, Node.js or
-Microchip tools.
-
-openclb is built on a reverse-engineered description of the bitstream. It is not a Microchip product and Microchip does
-not support it. Every build checks its bitstream against the synthesized netlist in a simulator, but the simulator
-models are reverse-engineered too, so test designs on the hardware. MIT license (see LICENSE). What changed in each
-version: [CHANGELOG.md](CHANGELOG.md).
-
-**Contents**
-
-1. [Install openclb](#1-install-openclb)
-2. [Use openclb in your MPLAB X or VS Code project](#2-use-openclb-in-your-mplab-x-or-vs-code-project)
-3. [Command reference](#3-command-reference)
-4. [Build openclb from source](#4-build-openclb-from-source)
-5. [Regression commands (developers)](#5-regression-commands-developers)
-
-Background and test records: [REFERENCE.md](REFERENCE.md).
-
-**Where the internet is needed**
+**Where the internet is needed:**
 
 | Task | Internet? |
 |---|---|

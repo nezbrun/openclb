@@ -3,6 +3,12 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+### Documentation
+- README opens with its Contents, then a new "What is openclb" section: what it does, Verilog only, the supported
+  chips, what it is not, and where the internet is needed.
+
 ## 0.1.8 (2026-11-28)
 
 No change to openclb itself (the same code as 0.1.5 to 0.1.7); documentation only.
