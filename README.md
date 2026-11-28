@@ -37,19 +37,18 @@ version: [CHANGELOG.md](CHANGELOG.md).
 ## 1. Install openclb
 
 Download one of the install files from the
-[v0.1.4 release](https://github.com/nezbrun/openclb/releases/tag/v0.1.4) (all versions:
+[v0.1.5 release](https://github.com/nezbrun/openclb/releases/tag/v0.1.5) (all versions:
 [Releases](https://github.com/nezbrun/openclb/releases)):
 
 | File | Size | Needs | Internet when installing |
 |---|---|---|---|
-| [openclb-0.1.4-win64-setup.exe](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64-setup.exe) | 25 MB | Windows x64; no Python | No |
-| [openclb-0.1.4-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-win64.zip) | 35 MB | Windows x64; no Python | No |
-| [openclb-0.1.4-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-offline.zip) | 63 MB | Python 3.9 or later (Windows, Linux, macOS) | No |
-| [openclb-0.1.4-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.4/openclb-0.1.4-py3-none-any.whl) | 120 KB | Python 3.9 or later | Yes (PyPI) |
+| [openclb-0.1.5-win64-setup.exe](https://github.com/nezbrun/openclb/releases/download/v0.1.5/openclb-0.1.5-win64-setup.exe) | 25 MB | Windows x64; no Python | No |
+| [openclb-0.1.5-win64.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.5/openclb-0.1.5-win64.zip) | 35 MB | Windows x64; no Python | No |
+| [openclb-0.1.5-offline.zip](https://github.com/nezbrun/openclb/releases/download/v0.1.5/openclb-0.1.5-offline.zip) | 63 MB | Python 3.9 or later (Windows, Linux, macOS) | No |
+| [openclb-0.1.5-py3-none-any.whl](https://github.com/nezbrun/openclb/releases/download/v0.1.5/openclb-0.1.5-py3-none-any.whl) | 120 KB | Python 3.9 or later | Yes (PyPI) |
 
-> **Version note.** This README describes openclb 0.1.5, which is not released yet. The one difference that matters
-> here: 0.1.5 writes `bitstream.c` by default, while 0.1.4 writes `bitstream.S` unless you give `--format c`. Pass
-> `--format` explicitly if a project must build with both.
+> **Upgrading from 0.1.4 or earlier:** 0.1.5 writes `bitstream.c` by default, where earlier versions wrote
+> `bitstream.S` unless you gave `--format c`. Add `--format S` to keep a project on the assembler file (see 2.2).
 
 **Windows installer** (recommended on Windows). Run it.
 - It installs for you only (no administrator rights, in `%LOCALAPPDATA%\Programs\openclb`) or, if you choose, for all
@@ -58,10 +57,10 @@ Download one of the install files from the
   the new PATH.
 - Uninstall from Windows' Installed apps; that takes the PATH entry out again. A newer installer replaces an older
   install in place.
-- Silent install: `openclb-0.1.4-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
+- Silent install: `openclb-0.1.5-win64-setup.exe /VERYSILENT /CURRENTUSER /TASKS="addtopath"`.
 
 **Windows portable zip.** Unzip it to a folder without spaces (e.g. `C:\Tools\openclb`), then put the
-`openclb-0.1.4-win64` folder on PATH or call `openclb.exe` by its full path. It holds the same files as the installer
+`openclb-0.1.5-win64` folder on PATH or call `openclb.exe` by its full path. It holds the same files as the installer
 and writes nothing outside its folder. For a team, you can copy the folder into the project (e.g. `tools\openclb\`),
 so everyone builds with the same version.
 
@@ -69,7 +68,7 @@ so everyone builds with the same version.
 holds the openclb wheel and every dependency wheel, including wasmtime for Windows x64, Linux x64/arm64 and macOS
 x64/arm64, and pip runs with `--no-index`, so nothing is downloaded.
 
-**Wheel.** `pip install openclb-0.1.4-py3-none-any.whl` fetches `yowasp-yosys` and its dependencies from PyPI.
+**Wheel.** `pip install openclb-0.1.5-py3-none-any.whl` fetches `yowasp-yosys` and its dependencies from PyPI.
 
 The installer and the exe are not signed, so SmartScreen ("Windows protected your PC": choose More info, then Run
 anyway) or antivirus may warn the first time.

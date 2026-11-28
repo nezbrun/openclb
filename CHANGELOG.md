@@ -3,7 +3,7 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## 0.1.5 (not released yet)
+## 0.1.5 (2026-11-28)
 
 ### Changed
 - **`openclb build` writes `bitstream.c` by default.** `--format S` writes the MCC-style `bitstream.S`, the default up
