@@ -3,7 +3,7 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
-## Unreleased
+## 0.1.11 (2026-12-29)
 
 From use of 0.1.9 on a PIC16F13246, applied to every device of the three families (32 parts).
 
