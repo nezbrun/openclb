@@ -13,6 +13,8 @@ From use of 0.1.9 on a PIC16F13246, applied to every device of the three familie
 - `--autoload` checks that the image fits the part's flash.
 - PIC18-Q35: a `TRIS<port><n>` output port other than port C is an error; only port C has `TRISxyPPS`.
 - PIC18-Q35: a warning for the inputs that the errata says don't reach the CLB on silicon A0.
+- `clb_loader.h` stops with `#error` on a device that is not a PIC18-Q35 it knows (`CLB_LOADER_ANY_DEVICE`
+  overrides).
 - `tests/all_devices.py` builds and compiles for every part.
 
 ### Fixed

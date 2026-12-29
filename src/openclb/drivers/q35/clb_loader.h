@@ -13,8 +13,16 @@
  *     CLB_ArbiterLock()/CLB_Load(); writes to the priority registers are ignored while locked.
  *   - CLBCON.LOAD stays 0 after a manual load; success is judged by the scanner finishing (SGO cleared).
  */
+#include <xc.h>
 #include <stdint.h>
 #include <stdbool.h>
+
+/* (To try a device that is not listed, define CLB_LOADER_ANY_DEVICE in the compiler options.) */
+#if !defined(CLB_LOADER_ANY_DEVICE) && \
+    !(defined(_18F24Q35) || defined(_18F25Q35) || defined(_18F26Q35) || defined(_18F44Q35) || defined(_18F45Q35) || \
+      defined(_18F46Q35) || defined(_18F54Q35) || defined(_18F55Q35) || defined(_18F56Q35))
+#error "clb_loader: not a PIC18-Q35 device this driver knows (see CLB_LOADER_ANY_DEVICE in clb_loader.h)"
+#endif
 
 #define CLB_BITSTREAM_WORDS 418UL
 
