@@ -15,12 +15,13 @@ import sys
 import tempfile
 
 from . import __version__
+from .devices import DEVICES, lookup
 from .util import ClbError
 
 FAMILIES = {
-    'q35': 'PIC18F56Q35 family (PIC18F..Q35): 418-word bitstream',
-    'pic16f131xx': 'PIC16F131xx (PIC16F13113 ... PIC16F13145): 102-word bitstream',
-    'pic16f132xx': 'PIC16F132xx (PIC16F13256, PIC16F13276): 108-word bitstream',
+    'q35': 'PIC18-Q35: 418-word bitstream',
+    'pic16f131xx': 'PIC16F131xx: 102-word bitstream',
+    'pic16f132xx': 'PIC16F132xx: 108-word bitstream',
 }
 DRIVERS = {'q35': ('q35', ['clb_loader.c', 'clb_loader.h']),
            'pic16f131xx': ('pic16', ['clb16.c', 'clb16.h']),
@@ -29,15 +30,16 @@ DRIVERS = {'q35': ('q35', ['clb_loader.c', 'clb_loader.h']),
 
 def family_of(device):
     """Device or family name (any case, as MPLAB names it: PIC18F56Q35, 18F56Q35, PIC16F13145, pic16f132xx...)"""
+    part = lookup(device)
+    if part:
+        return part.family
     d = (device or '').strip().upper()
     if d.startswith('PIC'):
         d = d[3:]
-    if d in ('Q35', '18FXXQ35', '18F56Q35FAMILY') or re.fullmatch(r'18F\d+Q35', d):
+    if d in ('Q35', '18FXXQ35', '18F56Q35FAMILY'):
         return 'q35'
-    if d == '16F131XX' or re.fullmatch(r'16F131\d\d', d):
-        return 'pic16f131xx'
-    if d == '16F132XX' or re.fullmatch(r'16F132\d\d', d):
-        return 'pic16f132xx'
+    if d in ('16F131XX', '16F132XX'):
+        return f'pic{d.lower()}'
     raise ClbError(f'unknown device {device!r} (run `openclb devices`)')
 
 
@@ -145,7 +147,7 @@ def _openclb_extra(path):
     return False
 
 
-def _autoload_check(fam, addr, nwords):
+def _autoload_check(fam, addr, nwords, part=None):
     """--autoload: the start-up loader reads from CLBSA * 256 (PIC18: bytes, PIC16: words). Returns the range text."""
     if fam == 'pic16f131xx':
         raise ClbError('--autoload: the PIC16F131xx has no automatic CLB configuration at start-up (no CLBSU/CLBSA)')
@@ -159,6 +161,11 @@ def _autoload_check(fam, addr, nwords):
     if fam == 'q35' and end + unit * END_WORDS > 0x10000:
         raise ClbError(f'--autoload 0x{addr:X}: the bitstream ({2 * nwords} bytes) and its {2 * END_WORDS}-byte end '
                        f'marker run past 0xFFFF')
+    last = end + unit * END_WORDS
+    if part and last > part.flash:
+        top = (part.flash - unit * (nwords + END_WORDS)) & ~0xFF
+        raise ClbError(f"--autoload 0x{addr:X}: the image ends at 0x{last - 1:X}, past the {part.name}'s flash "
+                       f"(0x{part.flash:X} {'bytes' if fam == 'q35' else 'words'}); the highest usable address is 0x{top:X}")
     return (f"0x{addr:X}..0x{end - 1:X} ({'bytes' if fam == 'q35' else 'words'}), then {END_WORDS} zero words "
             f"to 0x{end + unit * END_WORDS - 1:X}")
 
@@ -200,6 +207,80 @@ AUTOLOAD_H = """/* Automatic CLB configuration at start-up (openclb build --auto
 """
 
 
+# Vendor-list wording in the back end's comments (kept there for the equivalence tests) that names only two devices
+_OLD_132 = 'PIC16F132xx (PIC16F13256/76)'
+
+
+def _defines(found):
+    return ''.join(f'#define {name:24s} {value:5s} // {why}\n' for _, (name, value, why) in sorted(found.items()))
+
+
+# PIC18-Q35 errata DS80001196B and DS80001199B, 1.1 (silicon A0): the CLB gets another signal than the one selected
+_Q35_ERRATA = {
+    'MFINTOSC': 'the CLB gets MFINTOSC 32 kHz instead of 500 kHz; route it through a CLC',
+    'TX1': 'the CLB gets the U1TXIF flag instead; route it through a CLC',
+    'TX2': 'the CLB gets the U2TXIF flag instead; route it through a CLC',
+    'RX1': 'the CLB gets the U1RXIF flag instead; bring the pin in through CLBINxPPS',
+    'RX2': 'the CLB gets the U2RXIF flag instead; bring the pin in through CLBINxPPS',
+    'SDI1': 'the CLB gets SS1 instead; bring the pin in through CLBINxPPS',
+}
+
+
+def _q35_errata_notes(r):
+    used = {i['port'].rsplit('_', 1)[0] for i in r['nl']['inputs']}
+    return [f'  warning: input {s}: {why} (PIC18-Q35 errata DS80001196B / DS80001199B)'
+            for s, why in _Q35_ERRATA.items() if s in used]
+
+
+def _q35_port_defines(r):
+    """clb_output_mappings.h, PIC18-Q35: a #define for every output port of the design. A pin output is CLBPPSOUT index
+    n (0-7 = CLBOUTL0-7, 8-15 = CLBOUTH0-7): RxyPPS = 0x2E + n, TRISxyPPS = n + 1. A TRISCn port is named after its pin."""
+    found = {}
+    for o in r['nl']['outputs']:
+        t = o['target']
+        k, i = t['kind'], t.get('index')
+        signal = (o.get('mapping') or {}).get('signal', '')
+        out = f'CLBOUT{"L" if i < 8 else "H"}{i % 8}'
+        if k == 'pin' and not signal:
+            found[0, i] = (f'CLB_{out}_RXYPPS', f'0x{0x2E + i:02X}', f'RxyPPS = this puts {out} on pin Rxy')
+            found[1, i] = (f'CLB_{out}_TRISPPS', str(1 + i),
+                           f'TRISCnPPS = this lets {out} set the direction of RCn (keep TRISCn = 1; port C only)')
+        elif signal.startswith('TRIS'):
+            found[2, signal] = (f'CLB_{signal}_TRISPPS', str(1 + i), f'{signal}PPS = this ({out}; keep {signal} = 1)')
+        elif signal:   # TMR2CLK, TMR4RST ...: the value for T2CKIPPS / T4INPPS
+            reg = f'T{signal[3]}{"CKI" if signal.endswith("CLK") else "IN"}PPS'
+            found[3, signal] = (f'CLB_{signal}_INPPS', f'0x{0x48 | (i - 8):02X}', f'{reg} = this ({out})')
+        elif k == 'swout':
+            port = f'SWOUT{"L" if i < 8 else "H"}{i % 8}'
+            found[4, i] = (f'CLB_{port}_BIT', str(i % 8), f'CLB{port}: bit {i % 8} of CLB{port[:-1]}')
+        elif k == 'irq':
+            found[5, i] = (f'CLB_IRQ{i}_BIT', str(4 + i), f'CLB_IRQ{i}: flag CLB{i}IF, PIR1 bit {4 + i}')
+    return _defines(found)
+
+
+def _pic16_port_defines(r, part=None):
+    """clb_output_mappings.h, PIC16: a #define for every PPS_OUTn, PPS_OEn, CLBSWOUTk and CLB_IRQk port of the design,
+    usable without clb16.h. (Peripheral and trigger ports are listed by the back end.) Added here, not in pic16/build.py,
+    whose text stays identical to the JavaScript original's."""
+    p132 = r['device'] == 'pic16f132xx'
+    found = {}
+    for o in r['nl']['outputs']:
+        t = o['target']
+        k, i = t['kind'], t.get('index')
+        if k == 'pin':
+            found[0, i] = (f'CLB_PPS_OUT{i}_RXYPPS', f'0x{(0x36 if p132 else 0x24) + i:02X}',
+                           f'RxyPPS = this puts CLBPPSOUT{i} on pin Rxy')
+        elif k == 'oe' and p132:
+            found[1, i] = (f'CLB_PPS_OE{i}_TRISPPS', str(1 + i),
+                           f'TRISxyPPS = this lets CLBPPS_OE[{i}] drive pin Rxy (keep TRISxy = 1)'
+                           + (f'; on the {part.name}: port {part.oe_port} only' if part else ''))
+        elif k == 'swout' and 'trig' not in t:
+            found[2, i] = (f'CLB_SWOUT{i}_BIT', str(i), f'CLBSWOUT{i}: bit {i} of CLBSWOUTH:L')
+        elif k == 'irq':
+            found[3, i] = (f'CLB_IRQ{i}_BIT', str(i), f'CLB_IRQ{i}: flag CLB1IF{i}, PIR7 bit {i}')
+    return _defines(found)
+
+
 def build_design(inputs, device=None, out_dir=None, top=None, symbol=None, seed=1, clkdiv=None, fclb=None, keep=False,
                  log=print, fmt='c', autoload=None):
     """Verilog / .clb -> bitstream files in out_dir. Returns the build result; raises ClbError on a design error."""
@@ -223,9 +304,14 @@ def build_design(inputs, device=None, out_dir=None, top=None, symbol=None, seed=
         if clkdiv not in (None, 1) or (info and info.get('clkdivSet') and info.get('clkdiv') != 1):
             log('note: the PIC18-Q35 CLB clock divider is set in firmware (CLBCLK / CLBDIV), not in the bitstream')
         r = build(netlist, seed=seed, top=top)
+        for o in r['nl']['outputs']:
+            signal = (o.get('mapping') or {}).get('signal', '')
+            if re.fullmatch(r'TRIS[ABDEF][0-7]', signal):
+                raise ClbError(f'{signal}: on the PIC18-Q35 only port C pins have TRISxyPPS (use TRISC0..TRISC7)')
         summary = f"PIC18-Q35: BLEs={len(r['pk']['bles'])}/128, routed in {r['rt']['iter'] + 1} iterations"
         notes = [f"  {o['mapping']['signal']} -> {o['mapping']['out']}:  {o['mapping']['firmware']}"
                  for o in r['nl']['outputs'] if o.get('mapping')]
+        notes += _q35_errata_notes(r)
         ttext = timing.report(timing.analyze(r))
         bad = _q35_self_check(r)
     else:
@@ -245,7 +331,7 @@ def build_design(inputs, device=None, out_dir=None, top=None, symbol=None, seed=
     tmp = tempfile.mkdtemp(prefix='openclb-')
     try:
         if autoload is not None:
-            rng = _autoload_check(fam, autoload, len(r['words']))
+            rng = _autoload_check(fam, autoload, len(r['words']), lookup(device))
         write_outputs(r, tmp, name, symbol, fmt, autoload)
         for fn in ('bitstream.S', 'bitstream.c', 'clb_output_mappings.h'):   # first line: "Generated by openclb ... DO NOT EDIT"
             p = os.path.join(tmp, fn)
@@ -253,7 +339,17 @@ def build_design(inputs, device=None, out_dir=None, top=None, symbol=None, seed=
                 with open(p, encoding='utf-8', newline='') as fh:
                     text = fh.read()
                 with open(p, 'w', encoding='utf-8', newline='') as fh:
-                    fh.write(_rebrand(text))
+                    text = _rebrand(text).replace(_OLD_132, 'PIC16F132xx')
+                    # the TRISxyPPS value as the header's own #define (below), so clb16.h is not needed
+                    fh.write(re.sub(r'CLB16_PPS_OE\((\d)\)', r'CLB_PPS_OE\1_TRISPPS', text))
+        defines = _q35_port_defines(r) if fam == 'q35' else _pic16_port_defines(r, lookup(device))
+        if defines:
+            mp = os.path.join(tmp, 'clb_output_mappings.h')
+            with open(mp, encoding='utf-8', newline='') as fh:
+                h = fh.read()
+            i = h.rindex('#endif')
+            with open(mp, 'w', encoding='utf-8', newline='') as fh:
+                fh.write(h[:i] + defines + h[i:])
         if autoload is not None:
             mp = os.path.join(tmp, 'clb_output_mappings.h')
             with open(mp, encoding='utf-8', newline='') as fh:
@@ -409,6 +505,11 @@ def main(argv=None):
         elif a.cmd == 'devices':
             for k, v in FAMILIES.items():
                 print(f'{k:12s} {v}')
+                unit = 'bytes' if k == 'q35' else 'words'
+                for d in DEVICES.values():
+                    if d.family == k:
+                        oe = f', TRISxyPPS on port {d.oe_port}' if d.oe_port else ''
+                        print(f'    {d.name:12s} {d.pins:2d} pins, {d.flash:5d} {unit} of flash{oe}')
         elif a.cmd == 'selftest':
             return 0 if selftest() else 1
         else:

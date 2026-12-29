@@ -32,9 +32,14 @@ openclb (3.7).
 
 | Family | Devices | Bitstream | How the CLB is loaded | Hardware counter |
 |---|---|---|---|---|
-| PIC18-Q35 | PIC18F56Q35 family | 418 words | manual load by the firmware, or optionally at start-up (`--autoload`) | none |
-| PIC16F131xx | PIC16F13113 … PIC16F13145 | 102 words | **manual load only**: no start-up loading | one, 3-bit (3.5) |
-| PIC16F132xx | PIC16F13256, PIC16F13276 | 108 words | manual load by the firmware, or optionally at start-up (`--autoload`) | one, 3-bit (3.5) |
+| PIC18-Q35 | PIC18F24/25/26/44/45/46/54/55/56Q35 | 418 words | manual load by the firmware, or optionally at start-up (`--autoload`) | none |
+| PIC16F131xx | PIC16F13113/14/15, 13123/24/25, 13143/44/45 | 102 words | **manual load only**: no start-up loading | one, 3-bit (3.5) |
+| PIC16F132xx | PIC16F13214/15, 13224/25/26, 13244/45/46, 13254/55/56, 13274/75/76 | 108 words | manual load by the firmware, or optionally at start-up (`--autoload`) | one, 3-bit (3.5) |
+
+All 32 parts are supported: each is built for and compiled with its driver by `tests/all_devices.py`, and `openclb
+devices` lists them with their pins and flash size. Run on hardware: the PIC18F56Q35, PIC16F13145 and PIC16F13276
+(everything here) and the PIC16F13246 (loading, pin outputs and enables, `CLBSWOUTL`, Sleep). The other 28 have not
+been tried on a chip.
 
 Manual load works on every chip: the firmware loads the bitstream with the openclb driver (3.4). Loading the CLB at
 start-up, before any code runs, is an option on the PIC18-Q35 and the PIC16F132xx only; the PIC16F131xx (e.g. the
@@ -250,6 +255,18 @@ the boards ([REFERENCE.md](REFERENCE.md#why-mccs-loader-doesnt-load)).
 `clb_output_mappings.h` also lists where output enables and peripheral signals were placed, with the firmware line for
 each (e.g. `CLB16_SetOutputEnable(3, CLB16_OE_BLE(7));`).
 
+It also has a `#define` for every output of the design, which need no driver header:
+
+| Output | PIC16 | PIC18-Q35 |
+|---|---|---|
+| pin, value for `RxyPPS` | `CLB_PPS_OUTn_RXYPPS` | `CLB_CLBOUTLn_RXYPPS`, `…OUTHn…` |
+| output enable, value for `TRISxyPPS` (3.8) | PIC16F132xx: `CLB_PPS_OEn_TRISPPS` | `CLB_CLBOUTLn_TRISPPS`; for a `TRISCn` port `CLB_TRISCn_TRISPPS` |
+| software output, bit number | PIC16F132xx: `CLB_SWOUTk_BIT` (in `CLBSWOUTH:L`) | `CLB_SWOUTLn_BIT`, `…OUTHn…` (in `CLBSWOUTL`/`H`) |
+| interrupt, bit number | `CLB_IRQk_BIT` (in `PIR7`) | `CLB_IRQk_BIT` (in `PIR1`) |
+| `TMRnCLK` / `TMRnRST` port | (listed as before) | `CLB_TMRnCLK_INPPS`, `CLB_TMRnRST_INPPS` |
+
+A PIC16F131xx output enable is selected in the driver (`CLB_PPS_OEn_BLE`, above).
+
 ### 3.5 Writing the Verilog
 
 The design is plain Verilog (`.v` or `.sv` files); there is no schematic entry. The top module (default `main`, set
@@ -258,6 +275,9 @@ with `--top`) uses the CLB Synthesizer's port names. Inputs are `<SOURCE>_<sync|
 
 - PIC16: `PPS_OUT<n>`, `PPS_OE<n>`, `CLB_IRQ<n>` and, on the PIC16F132xx, `CLBSWOUT<k>`
 - PIC18-Q35: `CLBOUTL<n>_async`, `CLBOUTH<n>_sync`, `CLBSWOUTL<n>_sync` and `CLB_IRQ<n>`
+
+On PIC18-Q35 silicon A0, the inputs `MFINTOSC`, `TX1`, `TX2`, `RX1`, `RX2` and `SDI1` give the CLB a different
+signal from the one named (errata DS80001196B and DS80001199B, 1.1); openclb warns and names the workaround.
 
 An input called `CLK` is the CLB clock. On the PIC16 the clock divider is the attribute `(* syscfg.clkdiv.DIV4 *)` on
 the top module (or `--clkdiv 4`). On the PIC18-Q35 the divider is set in firmware (CLBCLK / CLBDIV), not in the
@@ -345,6 +365,14 @@ Firmware:
 #pragma config CPUHALT = OFF   // then run the CPU normally
 #pragma config CLBSA = 0xFB    // = CLB_AUTOLOAD_CLBSA
 ```
+Smaller parts need a lower address. openclb stops if the image doesn't fit the part's flash, and names the highest
+address that does:
+
+| Flash | Devices | Highest `ADDR` |
+|---|---|---|
+| 4K / 8K / 16K words | PIC16F132x4 / x5 / x6 | 0x0F00 / 0x1F00 / 0x3F00 |
+| 16 / 32 / 64 KB | PIC18F x4 / x5 / x6 Q35 | 0x3C00 / 0x7C00 / 0xFC00 |
+
 Put these where the other configuration bits are; in an MCC project that is `config_bits.c`, since XC8 rejects a
 setting made twice.
 
@@ -395,6 +423,61 @@ pre-build step and in VS Code's `user.cmake`, and Microchip's own bitstream beha
 `.clb` in simulation
 ([REFERENCE.md](REFERENCE.md#clb-import-in-an-mcc-project)).
 
+### 3.8 Which pins the CLB can switch between driving and floating
+
+Any PPS-capable output pin can show a CLB output. Letting the CLB also decide whether the pin drives differs by
+family and package:
+
+| Family | Pins | Devices | The CLB can set the direction of |
+|---|---|---|---|
+| PIC16F131xx | 8, 14, 20 | all nine | any pin showing `PPS_OUTn`, with `CLB16_SetOutputEnable` (no `TRISxyPPS`) |
+| PIC16F132xx | 8 | 13214, 13215 | port A |
+| PIC16F132xx | 14 | 13224, 13225, 13226 | port A |
+| PIC16F132xx | 20 | 13244, 13245, 13246 | port A (on the 13246: RA0, RA1, RA2, RA4, RA5) |
+| PIC16F132xx | 28 | 13254, 13255, 13256 | port C |
+| PIC16F132xx | 40 | 13274, 13275, 13276 | port C |
+| PIC18-Q35 | 28, 40, 48 | all nine | port C |
+
+(`TRISxyPPS`: Table 18-3 of DS40002686B, DS40002682B, DS40002669C and DS40002664C, Table 22-3 of DS40002678B and
+DS40002671B.) Choose these pins before
+designing a board. Keep the pin's `TRIS` bit at 1 and write the `…_TRISPPS` value from `clb_output_mappings.h` to
+`TRISxyPPS`. On the PIC18-Q35 openclb rejects a `TRISA…`, `TRISB…` (etc.) output port.
+
+**Device pack problem (PIC16F1xxxx_DFP 1.32.471).** On the 14- and 20-pin PIC16F132xx the header declares
+`TRISC0PPS` … instead of the port A registers, and on the 8-pin parts none. Code that uses the `TRISC` ones compiles
+and does nothing (on the PIC16F13246 they read 0). `clb16.h` declares the real ones for all eight parts as
+`CLB16_TRISA0PPS`, `A1`, `A2`, `A4` and `A5`:
+
+```c
+CLB16_TRISA2PPS = CLB_PPS_OE0_TRISPPS;     // RA2
+```
+The other 24 headers agree with a hardware-proven part of their family on every CLB-related register.
+
+**A pin without `TRISxyPPS`: open drain** (PIC16F132xx and PIC18-Q35). Route a CLB output to the pin and turn open
+drain on. A 1 releases the pin and a 0 pulls it low, so one output is both the level and the enable. It can't drive
+high. It works on any pin that has an `RxyPPS` register and an `ODCON` bit; `MCLR` (and `RE3` on the Q35) is an input
+only.
+
+```c
+ODCONCbits.ODCC0 = 1U;
+RC0PPS = CLB_PPS_OUT0_RXYPPS;      // PIC18-Q35: CLB_CLBOUTL0_RXYPPS
+TRISCbits.TRISC0 = 0U;
+```
+
+### 3.9 PIC16: running the CLB in Sleep
+
+The CLB keeps running in Sleep if its clock does. One arrangement, confirmed on a PIC16F13246:
+
+- Timer2 clocked from LFINTOSC and free running (`T2HLT = 0`) is the CLB clock (`CLB16_CLK_TMR2`).
+- The same Timer2 output triggers an ADC conversion (`ADACT = 4`, ADC clock ADCRC).
+- The CPU wakes only on the ADC threshold interrupt flag (`ADTIF`).
+
+With a 45 ms Timer2 period and the design below, a whole board drew 1.24 µA average at 3.0 V (Nordic PPK2, 100 nF at
+VDD, 10 s). That was one chip at room temperature, not a specification.
+
+[examples/c-bitstreams/pic16f13246-sleep](examples/c-bitstreams/pic16f13246-sleep) has the design and a minimal
+firmware of this pattern. The firmware compiles with XC8 4.00 but is not the one measured and has not run on a board.
+
 ## 4. Command reference
 
 No command needs the internet.
@@ -438,7 +521,7 @@ online CLB Synthesizer (3.7). A `.clb` file names its device, so `--device` is o
 
 | Option | Default | Meaning |
 |---|---|---|
-| `-d`, `--device DEVICE` | from a `.clb` file; else required | MPLAB device or family name, any case, with or without `PIC`: `PIC18F56Q35` (any `18F…Q35`), `PIC16F13145` (any `16F131xx`), `PIC16F13276` (any `16F132xx`), or a family name from `openclb devices` |
+| `-d`, `--device DEVICE` | from a `.clb` file; else required | MPLAB device or family name, any case, with or without `PIC`: a part `openclb devices` lists (`PIC18F56Q35`, `PIC16F13145`, …), or a family name (`Q35`, `16F131xx`, `16F132xx`) |
 | `-o`, `--out OUT` | `clb-out` next to the first input | output folder, created if needed |
 | `--format c\|S` | `c` (since 0.1.5) | `c`: `bitstream.c`, a C file for XC8 (3.3; layout in [REFERENCE.md](REFERENCE.md#what-bitstreamc-contains)). `S`: `bitstream.S`, the MCC-style assembler file. A build removes the other format's file if openclb wrote it |
 | `--symbol SYM` | `clb_config` | name stem of the bitstream: `start_SYM` / `end_SYM` in C (`_start_SYM` / `_end_SYM` in assembler), and `SYM_WORDS` / `SYM_SIZE` (upper case) in the header. Give each bitstream its own to link several into one firmware |
@@ -457,7 +540,7 @@ online CLB Synthesizer (3.7). A `.clb` file names its device, so `--device` is o
 |---|---|---|
 | `bitstream.c` | default | the bitstream as C ([REFERENCE.md](REFERENCE.md#what-bitstreamc-contains)) |
 | `bitstream.S` | `--format S` | the bitstream as XC8 assembler, labels `_start_SYM` / `_end_SYM` as in MCC |
-| `clb_output_mappings.h` | always | where output enables and peripheral signals were placed, with the firmware line for each; with `bitstream.c` the declarations of `start_SYM` / `end_SYM`; with `--autoload` `CLB_AUTOLOAD_ADDR` / `CLB_AUTOLOAD_CLBSA` |
+| `clb_output_mappings.h` | always | where output enables and peripheral signals were placed, with the firmware line for each; on the PIC16 the values for each output (3.4); with `bitstream.c` the declarations of `start_SYM` / `end_SYM`; with `--autoload` `CLB_AUTOLOAD_ADDR` / `CLB_AUTOLOAD_CLBSA` |
 | `out.fasm` | `--keep` | the result of place and route, one configuration setting per line; compare two to see whether a rebuild changed the placement |
 | `bitstream.json` | `--keep` | the bitstream words in machine-readable form, for the simulator and the check tools |
 | `timing.txt` | `--keep` | the timing estimate that the build prints |

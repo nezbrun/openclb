@@ -18,6 +18,14 @@ extern void start_clb_auto(void);
 extern uint16_t end_clb_auto;
 #define CLB_AUTO_WORDS 108
 #define CLB_AUTO_SIZE 108
+#define CLB_SWOUT0_BIT           0     // CLBSWOUT0: bit 0 of CLBSWOUTH:L
+#define CLB_SWOUT1_BIT           1     // CLBSWOUT1: bit 1 of CLBSWOUTH:L
+#define CLB_SWOUT2_BIT           2     // CLBSWOUT2: bit 2 of CLBSWOUTH:L
+#define CLB_SWOUT3_BIT           3     // CLBSWOUT3: bit 3 of CLBSWOUTH:L
+#define CLB_SWOUT4_BIT           4     // CLBSWOUT4: bit 4 of CLBSWOUTH:L
+#define CLB_SWOUT5_BIT           5     // CLBSWOUT5: bit 5 of CLBSWOUTH:L
+#define CLB_SWOUT6_BIT           6     // CLBSWOUT6: bit 6 of CLBSWOUTH:L
+#define CLB_SWOUT7_BIT           7     // CLBSWOUT7: bit 7 of CLBSWOUTH:L
 /* Automatic CLB configuration at start-up (openclb build --autoload): the bitstream is at 0x3F00..0x3F6B (words), then 8 zero words to 0x3F73
    (bitstream.S: an absolute psect; bitstream.c: __at()). The zero words after _end_ end the start-up image: the
    chip's start-up loader reads on after the bitstream as register writes, and without them the firmware may not

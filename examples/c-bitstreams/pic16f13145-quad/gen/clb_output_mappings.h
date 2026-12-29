@@ -15,4 +15,7 @@ extern void start_clb_quad(void);
 extern uint16_t end_clb_quad;
 #define CLB_QUAD_WORDS 102
 #define CLB_QUAD_SIZE 102
+#define CLB_PPS_OUT0_RXYPPS      0x24  // RxyPPS = this puts CLBPPSOUT0 on pin Rxy
+#define CLB_PPS_OUT1_RXYPPS      0x25  // RxyPPS = this puts CLBPPSOUT1 on pin Rxy
+#define CLB_PPS_OUT2_RXYPPS      0x26  // RxyPPS = this puts CLBPPSOUT2 on pin Rxy
 #endif

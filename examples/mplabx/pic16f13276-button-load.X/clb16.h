@@ -1,9 +1,10 @@
 /*
- * clb16: driver for the PIC16F131xx CLB (PIC16F13113 ... PIC16F13145) and PIC16F132xx (PIC16F13256/76), part of
+ * clb16: driver for the PIC16F131xx CLB (PIC16F13113 ... PIC16F13145) and PIC16F132xx (PIC16F13214 ... PIC16F13276), part of
  * openclb (MIT license), for bitstreams from `openclb build` or from Microchip's CLB Synthesizer.
  *
  * Self-contained: needs only <xc.h>. Copy clb16.c and clb16.h into a project (`openclb drivers`).
- * Everything here was measured on a PIC16F13145 (Curiosity Nano EV06M52A) and a PIC16F13276 (EV18Z11A):
+ * Everything here was measured on a PIC16F13145 (Curiosity Nano EV06M52A) and a PIC16F13276 (EV18Z11A); loading with
+ * the scanner, RxyPPS, TRISxyPPS and CLBSWOUTL were also confirmed on a PIC16F13246:
  *   - The NVM scanner loads the CLB only with CRCCON0.CRCEN = 1 and CRCGO = 1 (Microchip's generated clb1.c omits them).
  *   - CLBCLK must be set before loading.
  *   - CLBSWIN: write U, H, M, then L (L latches all four). The value reaches the logic on the 2nd CLB clock; CLBCON.BUSY
@@ -25,12 +26,20 @@
 #include <stdbool.h>
 
 // Device family. PIC16F131xx (PIC16F13145 ...): output enables through CLBPPSCONn.
-// PIC16F132xx (PIC16F13256/76): no CLBPPSCONn (output enables through TRISxyPPS = CLB16_PPS_OE(n)); adds software
+// PIC16F132xx: no CLBPPSCONn (output enables through TRISxyPPS = CLB16_PPS_OE(n)); adds software
 // outputs CLBSWOUTH/L and the debug register CLBDEBUG0; CLBCLK code 0 = the CLBCLKPPS pin.
-#if defined(_16F13256) || defined(_16F13276)
+// (To use a device that is not listed, define CLB16_PIC16F132XX as 1 or 0 in the compiler options.)
+#ifndef CLB16_PIC16F132XX
+#if defined(_16F13214) || defined(_16F13215) || defined(_16F13224) || defined(_16F13225) || defined(_16F13226) || \
+    defined(_16F13244) || defined(_16F13245) || defined(_16F13246) || defined(_16F13254) || defined(_16F13255) || \
+    defined(_16F13256) || defined(_16F13274) || defined(_16F13275) || defined(_16F13276)
 #define CLB16_PIC16F132XX       1
-#else
+#elif defined(_16F13113) || defined(_16F13114) || defined(_16F13115) || defined(_16F13123) || defined(_16F13124) || \
+    defined(_16F13125) || defined(_16F13143) || defined(_16F13144) || defined(_16F13145)
 #define CLB16_PIC16F132XX       0
+#else
+#error "clb16: not a PIC16F131xx or PIC16F132xx device this driver knows (see CLB16_PIC16F132XX in clb16.h)"
+#endif
 #endif
 
 // Bitstream length. PIC16F131xx: 102 words. PIC16F132xx: 108 words (84-bit header + the PIC16F131xx layout).
@@ -90,8 +99,23 @@
 // (the PPS chapter's table; the CLB chapter's 2 + n is wrong). Only bits 3:0 count: 0 = TRIS control, 9..15 = always
 // drive, and codes 16..63 repeat 0..15 (measured, experiment 5).
 // Keep TRISxy = 1: the pin drives when CLBPPS_OEn = 1 OR TRISxy = 0 (measured on the board).
-// Only pins with a TRISxyPPS register (PORTC on the PIC16F13276) have this.
+// Only pins with a TRISxyPPS register have this, and only one port has them, chosen by the package:
+//   8, 14 and 20 pins (PIC16F1321x, 1322x, 1324x): PORTA (RA0, RA1, RA2, RA4, RA5)   Table 18-3 of DS40002686B and
+//                                                                                    DS40002682B
+//   28 and 40 pins (PIC16F1325x, 1327x): PORTC                                       DS40002664C Table 18-3
+// For a pin without one, see "open drain" in the openclb README.
 #define CLB16_PPS_OE(n)         ((uint8_t)(1u + (n)))
+
+// Device pack PIC16F1xxxx_DFP 1.32.471: on the 14- and 20-pin parts the header declares TRISCnPPS (no effect on the
+// chip) instead of TRISAnPPS, and on the 8-pin parts no TRISxyPPS at all. These are the real registers, e.g.  CLB16_TRISA2PPS = CLB16_PPS_OE(0);
+#if defined(_16F13214) || defined(_16F13215) || defined(_16F13224) || defined(_16F13225) || defined(_16F13226) || defined(_16F13244) || defined(_16F13245) || \
+    defined(_16F13246)
+extern volatile unsigned char CLB16_TRISA0PPS __at(0x1DC0);
+extern volatile unsigned char CLB16_TRISA1PPS __at(0x1DC1);
+extern volatile unsigned char CLB16_TRISA2PPS __at(0x1DC2);
+extern volatile unsigned char CLB16_TRISA4PPS __at(0x1DC4);
+extern volatile unsigned char CLB16_TRISA5PPS __at(0x1DC5);
+#endif
 #endif
 // xxxPPS input value for pin R<port><pin>, e.g. CLB16_PPS_IN('C', 3) = RC3
 #define CLB16_PPS_IN(port, pin) ((uint8_t)((((port) - 'A') << 3) | (pin)))

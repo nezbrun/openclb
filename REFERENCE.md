@@ -117,6 +117,30 @@ enables the CLB:
   starts.
 - **Control:** the same firmware with `CLBSU = OFF` reads 0, as expected, since nothing loads the CLB.
 
+## Datasheet and device pack problems
+
+- **`TRISxyPPS` value.** 1 + n selects `CLBPPS_OE[n]`, measured on the PIC16F13276 and, for n = 0, on the
+  PIC16F13246. Figure 29-12 ("TRISxyPPS Output Selections") of DS40002682B and DS40002686B shows 2 + n, which is wrong. The register
+  description in the PPS chapter gives 1 = `CLBPPS_OE[0]` in its Source column, which is right, but its text column
+  is shifted by one.
+  The PIC18-Q35 datasheet (DS40002671B) has the same figure error (Figure 25-11 shows 2 + n; the register table's
+  1 + n is what openclb uses). The PIC16F131xx has no `TRISxyPPS`. These are the errors openclb has run into, not a
+  review of the datasheets.
+- **PIC16F1xxxx_DFP 1.32.471, `TRISxyPPS`.** The headers for the PIC16F13224/25/26 and 13244/45/46 declare
+  `TRISCnPPS` (0x1DD0 …); the datasheet (Table 18-3) and the chip have `TRISAnPPS` (0x1DC0 …). Those for the
+  13214/15 declare none. Workaround: `clb16.h` (README 3.8).
+- **PIC16F1xxxx_DFP 1.32.471, `RxyPPS`.** The device description files (`edc/*.PIC`) of the 8-, 14- and 20-pin
+  PIC16F132xx give `CLBPPSOUT0` = 0x24; the datasheet and the PIC16F13246 have 0x36, which `clb16.h` uses.
+- **PIC18-Q35 errata DS80001196B 1.1.** `MFINTOSC` (500 kHz), `TX1/2`, `RX1/2` and `SDI1` are not available as CLB
+  inputs on silicon A0. openclb warns. The PIC16F13145, 13214/15/24/25/44/45 (DS80001213B), 13226/46,
+  13254/55/74/75 (DS80001194C) and 13256/76 errata sheets list nothing for the CLB. The errata of the other Q35 parts
+  (DS80001199B) lists the same three inputs.
+- **Headers otherwise.** The CLB, scanner and related register addresses in all 32 device headers (also PIC18F-Q_DFP
+  1.31.492) equal those of the hardware-proven part of the family.
+- **Datasheets checked:** DS40002519D (PIC16F131xx), DS40002686B (13214/15/24/25/44/45), DS40002682B (13226/46),
+  DS40002669C (13254/55/74/75), DS40002664C (13256/76), DS40002678B (18F24/25/44/45/54/55Q35), DS40002671B
+  (18F26/46/56Q35).
+
 ## Why MCC's loader doesn't load
 
 Use the openclb loaders (`openclb drivers`), not the one MCC's CLB module generates:

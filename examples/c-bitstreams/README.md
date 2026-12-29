@@ -14,7 +14,7 @@ Each folder holds a design's Verilog source and, in `gen/`, what `openclb build 
   doesn't need them.
 - `timing.txt`: the timing estimate. The BMC transmitter has none, because its build predates the file.
 
-Built on 2026-11-26 and 2026-11-27. Commands are run from this folder, with `%PY%` =
+Built on 2026-11-26 and 2026-11-27 (`pic16f13246-sleep` on 2026-12-29). Commands are run from this folder, with `%PY%` =
 `%USERPROFILE%\.clb-re-tools\python\python.exe`.
 
 | Folder | Chip | Design | Tested on the board |
@@ -24,6 +24,7 @@ Built on 2026-11-26 and 2026-11-27. Commands are run from this folder, with `%PY
 | `pic16f13145-quad` | PIC16F13145 | x4 quadrature decoder | yes: 9 runs with the Digital Discovery, all exact or correctly flagged |
 | `pic16f13276-trig` | PIC16F13276 | trigger lines into the timers | no (the `.S` form passes test 6) |
 | `pic16f13276-autoload` | PIC16F13276 | 8-bit counter on CLBSWOUT, `--autoload 0x3F00` | yes: the chip loads it at reset; the firmware never loads it |
+| `pic16f13246-sleep` | PIC16F13246 | divide-by-2 of Timer2 that runs while the CPU sleeps (README 3.9) | the design yes; `sleeptest.c` compiles but has not been run |
 
 **Current form (2026-11-27, later):** the two Q35 examples are arrays. `pic18f56q35-bmc-tx` was converted from its own
 committed words, and the rest were rebuilt. The words and FASM are unchanged in all five. With the array,
@@ -53,6 +54,7 @@ after the zero words; without them that build never starts.
 %PY% -m openclb build pic16f13145-quad\quad.v -d PIC16F13145 -o pic16f13145-quad\gen --symbol clb_quad --clkdiv 2 --fclb 32 --format c --keep
 %PY% -m openclb build pic16f13276-trig\trig.v -d PIC16F13276 -o pic16f13276-trig\gen --symbol clb_trig --format c --keep
 %PY% -m openclb build pic16f13276-autoload\auto.v -d PIC16F13276 -o pic16f13276-autoload\gen --symbol clb_auto --autoload 0x3F00 --format c --keep
+%PY% -m openclb build pic16f13246-sleep\sleep.v -d PIC16F13246 -o pic16f13246-sleep\gen --symbol clb_sleep --format c --keep
 ```
 
 Checked on 2026-11-27 with openclb and pip yowasp-yosys 0.71: four of the five rebuild byte for byte (every file in

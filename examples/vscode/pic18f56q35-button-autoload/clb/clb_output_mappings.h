@@ -12,6 +12,8 @@ extern const uint16_t start_clb_button[426];
 #define end_clb_button (start_clb_button[CLB_BUTTON_WORDS])
 #define CLB_BUTTON_WORDS 418
 #define CLB_BUTTON_SIZE 836
+#define CLB_CLBOUTL0_RXYPPS      0x2E  // RxyPPS = this puts CLBOUTL0 on pin Rxy
+#define CLB_CLBOUTL0_TRISPPS     1     // TRISCnPPS = this lets CLBOUTL0 set the direction of RCn (keep TRISCn = 1; port C only)
 /* Automatic CLB configuration at start-up (openclb build --autoload): the bitstream is at 0xFB00..0xFE43 (bytes), then 8 zero words to 0xFE53
    (bitstream.S: an absolute psect; bitstream.c: __at()). The zero words after _end_ end the start-up image: the
    chip's start-up loader reads on after the bitstream as register writes, and without them the firmware may not

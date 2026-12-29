@@ -12,4 +12,6 @@ extern const uint16_t start_clb_button[418];
 #define end_clb_button (start_clb_button[CLB_BUTTON_WORDS])
 #define CLB_BUTTON_WORDS 418
 #define CLB_BUTTON_SIZE 836
+#define CLB_CLBOUTL0_RXYPPS      0x2E  // RxyPPS = this puts CLBOUTL0 on pin Rxy
+#define CLB_CLBOUTL0_TRISPPS     1     // TRISCnPPS = this lets CLBOUTL0 set the direction of RCn (keep TRISCn = 1; port C only)
 #endif

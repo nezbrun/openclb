@@ -3,6 +3,33 @@
 All notable changes to openclb. Install files for each version are attached to its
 [release](https://github.com/nezbrun/openclb/releases).
 
+## Unreleased
+
+From use of 0.1.9 on a PIC16F13246, applied to every device of the three families (32 parts).
+
+### Changed
+- `--device` accepts only real parts (listed by `openclb devices`, with pins and flash) or a family name; a
+  look-alike number was accepted before.
+- `--autoload` checks that the image fits the part's flash.
+- PIC18-Q35: a `TRIS<port><n>` output port other than port C is an error; only port C has `TRISxyPPS`.
+- PIC18-Q35: a warning for the inputs that the errata says don't reach the CLB on silicon A0.
+- `tests/all_devices.py` builds and compiles for every part.
+
+### Fixed
+- `clb16.h` recognised only the PIC16F13256 and 13276 as PIC16F132xx; on every other family member (13214 … 13275,
+  including the 13246) it silently used the PIC16F131xx values (102 words, `RxyPPS` 0x24 + n). It now knows the whole
+  family, and stops with `#error` on a device in neither list (define `CLB16_PIC16F132XX` to override). Copy the new
+  driver into existing projects (`openclb drivers`).
+
+### Added
+- `clb_output_mappings.h` (all families) defines the value for every pin, output enable, software and interrupt output of
+  the design. The generated headers change, so a project recompiles once; the bitstream words don't change.
+- `clb16.h`: `CLB16_TRISA0PPS` … `A5` for the 8-, 14- and 20-pin parts, whose device pack header (DFP 1.32.471)
+  declares `TRISCnPPS` instead, or nothing.
+- Example `pic16f13246-sleep`.
+- README: the devices tested; which pins take an output enable and the open-drain alternative, for every family (3.8),
+  the CLB in Sleep (3.9). REFERENCE.md: the datasheet and device pack problems.
+
 ## 0.1.10 (2026-11-28)
 
 No change to openclb's code (the same as 0.1.9); documentation and the package description.

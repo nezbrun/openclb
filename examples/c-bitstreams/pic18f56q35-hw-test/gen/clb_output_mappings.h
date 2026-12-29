@@ -12,4 +12,14 @@ extern const uint16_t start_clb_hw[418];
 #define end_clb_hw (start_clb_hw[CLB_HW_WORDS])
 #define CLB_HW_WORDS 418
 #define CLB_HW_SIZE 836
+#define CLB_CLBOUTL0_RXYPPS      0x2E  // RxyPPS = this puts CLBOUTL0 on pin Rxy
+#define CLB_CLBOUTL0_TRISPPS     1     // TRISCnPPS = this lets CLBOUTL0 set the direction of RCn (keep TRISCn = 1; port C only)
+#define CLB_SWOUTL0_BIT          0     // CLBSWOUTL0: bit 0 of CLBSWOUTL
+#define CLB_SWOUTL1_BIT          1     // CLBSWOUTL1: bit 1 of CLBSWOUTL
+#define CLB_SWOUTL2_BIT          2     // CLBSWOUTL2: bit 2 of CLBSWOUTL
+#define CLB_SWOUTL3_BIT          3     // CLBSWOUTL3: bit 3 of CLBSWOUTL
+#define CLB_SWOUTL4_BIT          4     // CLBSWOUTL4: bit 4 of CLBSWOUTL
+#define CLB_SWOUTL5_BIT          5     // CLBSWOUTL5: bit 5 of CLBSWOUTL
+#define CLB_SWOUTL6_BIT          6     // CLBSWOUTL6: bit 6 of CLBSWOUTL
+#define CLB_SWOUTL7_BIT          7     // CLBSWOUTL7: bit 7 of CLBSWOUTL
 #endif

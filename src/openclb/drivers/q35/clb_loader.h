@@ -2,7 +2,7 @@
 #define CLB_LOADER_H
 
 /*
- * PIC18F56Q35-family CLB bitstream loader (CRC/NVM scanner -> CLB), part of openclb (MIT license).
+ * PIC18-Q35 (PIC18F24/25/26/44/45/46/54/55/56Q35) CLB bitstream loader (CRC/NVM scanner -> CLB), part of openclb (MIT license).
  * Use it with a bitstream.S from `openclb build`: extern uint32_t start_clb_config; CLB_Load((uint32_t)&start_clb_config, ...).
  *
  * Rules found on hardware:

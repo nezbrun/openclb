@@ -28,3 +28,6 @@ examples/vscode/*/cmake/*/*/.generated/
 examples/vscode/*/cmake/*/*/CMakeLists.txt
 examples/vscode/*/cmake/*/*/CMakePresets.json
 examples/vscode/*/.vscode/*.mplab-local.json
+
+# Microchip datasheets, errata and field notes: local reference, not ours to publish
+ref-docs/

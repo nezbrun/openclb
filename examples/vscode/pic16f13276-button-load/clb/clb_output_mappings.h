@@ -18,4 +18,5 @@ extern void start_clb_button(void);
 extern uint16_t end_clb_button;
 #define CLB_BUTTON_WORDS 108
 #define CLB_BUTTON_SIZE 108
+#define CLB_PPS_OUT0_RXYPPS      0x36  // RxyPPS = this puts CLBPPSOUT0 on pin Rxy
 #endif
